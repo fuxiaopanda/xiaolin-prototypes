@@ -52,31 +52,42 @@ function codes(fresh=false){
  hint(ready?'已使用手机端添加的被监护人。':'已为你准备好示例用户和网络，无需手动填写。')+btn('查看登录流程图',()=>diagram(()=>codes(fresh)),'wide subtle'))
  setupPage='qr'
 }
-function illustration(kind){
- if(kind!=='face')return qr(kind,requested||nextRobot())
- const marks='<g stroke="#2a77de" stroke-width="3.5" fill="none" stroke-linecap="round"><ellipse cx="60" cy="60" rx="31" ry="39"/><path d="M48 51v6m24-6v6M49 73Q60 84 71 73"/></g>'
- return '<svg viewBox="0 0 120 120" style="display:block;margin:4cqw auto;width:43cqw;max-height:24vh" fill="#174576"><rect width="120" height="120" rx="16" fill="#f1f7ff"/>'+marks+'<path d="M8 28V8H28M92 8H112V28M8 92V112H28M92 112H112V92" fill="none" stroke="#3281ff" stroke-width="3"/></svg>'
-}
 function phoneStart(){
- wizard(1,'扫码下载 App',()=>box(illustration('app')+info('第一步 · 扫描下载码','请先安装智慧林 App，再扫描机器人机身上的设备码。'))+wide('模拟扫描下载码',install))
+ wizard(1,'扫码下载 App',()=>box(qr('app')+info('第一步 · 扫描下载码','请先安装智慧林 App，再扫描机器人机身上的设备码。'))+wide('模拟扫描下载码',install))
 }
 function install(){
  wizard(2,'安装智慧林 App',()=>box(info('智慧林 App','模拟下载安装，不会在手机上安装软件。'))+wide('下载并安装',()=>wizard(2,'安装完成',()=>box(info('智慧林 App 已安装','使用设备管理员账号登录。'))+wide('打开 App',adminLogin),install)),phoneStart)
 }
 function adminLogin(){
- wizard(3,'管理员登录',()=>box(input('manager','管理员手机号','13900000001',11)+hint('管理员手机号用于登录手机端，稍后另填被监护人手机号。'))+wide('模拟登录',()=>{
- if(!/^1\d{10}$/.test(value('manager')))return err('请输入 11 位手机号')
- D.demoInstalled=true;save();scanRobot()
- }),install)
+ const a=art('ref3',install)
+ const input=a.field('管理员手机号','13900000001',26,34.3,60,5.5)
+ a.field('示例验证码','123456',10,42.4,54,5.5,6)
+ a.text('✓',8.1,51,5,2.5,'check')
+ a.text('模拟登录 · 使用示例账号',14,68,72,5,'plain')
+ const submit=a.hit('登录',7,55,86,8,()=>{D.demoInstalled=true;save();scanRobot()})
+ const login=submit.onclick
+ submit.onclick=()=>/^1\d{10}$/.test(input.value)?login():a.text('请填写 11 位手机号',14,68,72,5,'warn')
 }
 function scanRobot(){
  const id=requested||nextRobot()
- wizard(4,'绑定小林',()=>box(illustration('robot')+info('第二步 · 扫描小林设备码','请对准小林机身上的设备码。'))+wide('模拟扫描设备码',()=>{
+ const a=art('ref6',adminLogin)
+ a.hit('扫码绑定',9,65,82,8,scanner)
+ a.hit('如何获取二维码',17,73,66,7,()=>{
+ const b=art('ref7',scanRobot);b.arrow()
+ b.place('div',33,64,34,16).innerHTML=qr('robot',id)
+ b.hit('扫码绑定',4,88,92,9,scanner)
+ })
+ function scanner(){
+ const b=art('ref8',scanRobot);b.arrow()
+ b.hit('模拟扫描设备码',7,19,86,50,confirmDevice)
+ b.hit('下一步',9,78,82,6.5,confirmDevice,'下一步')
+ }
+ function confirmDevice(){
  wizard(4,'确认绑定',()=>box(info('小林机器人',code({id})))+wide('绑定小林',()=>{
  if(D.devs.some(d=>d.id===id)||D.removed.some(d=>d.id===id))return err('该设备已绑定或已移除，请返回双码页选择新设备。')
  D.devs.push({id,name:'小林 '+id,admin:true});D.app=id;D.setup={id};save();enroll()
  }),scanRobot)
- }),adminLogin)
+ }
 }
 function enroll(){
  let i=6;while(D.people.some(p=>p.phone===String(13800000000+i)))i++
@@ -95,26 +106,48 @@ function startSetup(){
  networkStep(D.setup,()=>codes())
 }
 function networkStep(session,prev){
- const d=D.devs.find(v=>v.id===session.id)
- wizard(6,'配置平板网络',()=>box(info(d.name,session.number||code(d))+'<label>选择 Wi-Fi<select id="network"><option>小林家庭网络</option><option>客厅 Wi-Fi</option></select></label>'+hint('演示网络免密，无需输入真实密码。'))+wide('下一步',()=>{session.online=value('network');if(!session.preview){D.setup=session;save()}tabletLogin(session)}),prev)
+ setupPage=6
+ const a=art('ref29',prev);a.arrow()
+ const status=a.text('已连接 ZHL · 模拟网络',7,78,86,7,'note')
+ const next=a.hit('下一步',5,86,90,7,()=>{
+ session.online=network;if(!session.preview){D.setup=session;save()}tabletLogin(session)
+ },'下一步')
+ let network='ZHL',on=true
+ function choose(name,x,y,w,h,action){
+ const button=a.hit(name,x,y,w,h);button.onclick=action
+ }
+ function select(v){on=true;network=v;status.textContent='已连接 '+v+' · 模拟网络';next.disabled=false}
+ ;['ZHL','zhihuilin','ZHL','zhihuilin','FC505F_A201'].forEach((v,i)=>choose(v,4,[25,34,49,58,67][i],92,8,()=>select(v)))
+ choose('刷新',34,79,32,6,()=>select(network))
+ choose('开启 WLAN',80,11,16,9,()=>{on=!on;next.disabled=!on;status.textContent=on?'已连接 '+network:'请开启 WLAN'})
 }
 function tabletLogin(session){
  const d=D.devs.find(v=>v.id===session?.id)
  if(!d||!session.online)return startSetup()
+ setupPage=7
  const p=members(d).find(v=>v.id===session.pid)
- wizard(7,'手机号登录',()=>box(info(d.name,'已连接 · '+session.online)+input('loginPhone','被监护人手机号',p?.phone||'',11)+hint('已填入被监护人手机号，可直接继续。'))+wide('下一步',()=>{
- const who=members(d).find(v=>v.phone===value('loginPhone'))
- if(!who)return err('该手机号未绑定此小林，请核对后重新输入。')
- faceStep(who,session)
- }),()=>networkStep(session,()=>codes()))
+ const a=art('ref33',()=>networkStep(session,()=>codes()))
+ a.text('手机号登录 · 使用示例信息',6,18,87,5,'welcome')
+ a.text(session.number||code(d),16,54.2,68,6.2,'grey')
+ const phone=a.field('被监护人手机号',p?.phone||'',19,62.1,62,6.1);phone.id='loginPhone';phone.className='grey'
+ a.text('123456',19,70.1,39,6,'grey')
+ a.text('✓',18.5,90.8,5,3,'check')
+ const step=a.hit('下一步',15,80.9,70,7.2,null,'下一步')
+ const back=a.hit('返回上级',85,4,15,11,()=>networkStep(session,()=>codes()),'‹')
+ back.style.cssText+=';background:#eaf3ff;color:#142b50;top:5%;height:8%;width:11%'
+ step.onclick=()=>{
+ const who=members(d).find(v=>v.phone===phone.value.trim())
+ if(!who)return a.text('该手机号未绑定此小林，请核对后重新输入。',4,89,92,6,'warn')
+ a.layer.remove();faceStep(who,session)
+ }
 }
 function faceStep(p,session){
- const known=p.face
- wizard(8,known?'刷脸登录':'录入人脸',()=>box(illustration('face')+info(p.name,known?'已有人脸信息，请正对屏幕完成验证。':'手机端尚未录入人脸。请面向屏幕，保持光线充足并露出完整面部。'))+
- wide('完成并进入首页',()=>{
- if(p.dev!==session?.id||!session.online)return startSetup()
+ const back=()=>tabletLogin(session)
+ const done=()=>{ if(p.dev!==session?.id||!session.online)return startSetup()
  p.face=true;D.pad=p.dev;D.login[p.dev]=p.id;if(!session.preview){session.pid=p.id;session.completed=true;D.setup=session}save();finishSetup();say('登录成功 · '+p.name)
- }),()=>tabletLogin(session))
+ }
+ if(p.face)capture(p.name,true,done,back)
+ else addFace(p.name,done,back)
 }
 window.addEventListener('load',()=>{if(pad&&hash==='#codes')return codes()
  if(!pad&&hash==='#resume'&&D.setup?.id===D.app&&admin())return enroll()
