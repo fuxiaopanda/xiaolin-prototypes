@@ -12,7 +12,8 @@ function finishSetup(){
  exit()
 }
 function wizard(step,name,content,prev=finishSetup){
- show(name,()=>'<div class="progress">'+Array.from({length:8},(_,i)=>'<i class="'+(i<step?'done':'')+'"></i>').join('')+'</div>'+hint((pad?'小林平板':'手机 App')+'　·　'+step+' / 8　　模拟体验')+content()+hint('请使用示例信息，演示不会调用摄像头或保存照片。')+btn('查看登录流程图',()=>{const fields=[...document.querySelectorAll('#care input,#care select')].map(v=>[v.id,v.value]);diagram(()=>{wizard(step,name,content,prev);for(const [id,val] of fields)if(q('#'+id))q('#'+id).value=val})},'wide'),prev)
+ const total=pad?4:8,index=pad?step-4:step
+ show(name,()=>'<div class="progress">'+Array.from({length:total},(_,i)=>'<i class="'+(i<index?'done':'')+'"></i>').join('')+'</div>'+hint((pad?'小林平板':'手机 App')+'　·　'+index+' / '+total+'　　模拟体验')+content()+hint('请使用示例信息，演示不会调用摄像头或保存照片。')+btn('查看登录流程图',()=>{const fields=[...document.querySelectorAll('#care input,#care select')].map(v=>[v.id,v.value]);diagram(()=>{wizard(step,name,content,prev);for(const [id,val] of fields)if(q('#'+id))q('#'+id).value=val})},'wide'),prev)
  setupPage=step
 }
 function diagram(prev=finishSetup){
@@ -42,10 +43,13 @@ function codes(fresh=false){
  setupPage='qr'
  }
  const card=k=>btn(label(k),()=>zoom(k)).replace('>'+label(k)+'</button>',' aria-label="'+label(k)+'"><strong>'+label(k)+'</strong>'+qr(k,id)+hint('点击放大')+'</button>')
- show('欢迎使用小林',()=>'<div class="qrLead"><strong>请先用手机完成绑定</strong>'+hint('先扫左侧下载码，再用 App 扫右侧绑定码')+'</div><div class="codes">'+card('app')+card('robot')+'</div><div class="readout">设备编号<b>'+code({id})+'</b></div>'+
- (ready?info('已添加被监护人',bound.name+' · 可以继续平板登录'):box(info(bound?'已绑定小林':'等待手机扫码绑定',bound?'请在手机 App 添加被监护人。':'完成绑定并添加被监护人后，平板将自动显示登录入口。')))+
- (ready?wide('继续平板登录',startSetup):'')+
- (bound?btn('展示新设备双码',()=>codes(true),'wide'):'')+hint('二维码用于网页演示。同一浏览器内可同步绑定进度。')+btn('查看登录流程图',()=>diagram(()=>codes(fresh)),'wide subtle'))
+ show('欢迎使用小林',()=>'<div class="qrLead"><strong>扫码绑定小林</strong>'+hint('演示无需扫码，点击「下一步」即可体验')+'</div><div class="codes">'+card('app')+card('robot')+'</div><div class="readout">设备编号<b>'+code({id})+'</b></div>'+
+ wide('下一步',()=>{
+ const p=(ready&&D.people.find(v=>v.id===D.setup.pid))||person()||D.people.find(v=>owner(v))
+ if(!p)return finishSetup()
+ networkStep({id:p.dev,pid:p.id,preview:!ready,number:code({id})},()=>codes(fresh))
+ })+
+ hint(ready?'已使用手机端添加的被监护人。':'已为你准备好示例用户和网络，无需手动填写。')+btn('查看登录流程图',()=>diagram(()=>codes(fresh)),'wide subtle'))
  setupPage='qr'
 }
 function illustration(kind){
@@ -87,26 +91,30 @@ function startSetup(){
  if(!pad)return phoneStart()
  const d=D.devs.find(d=>d.id===D.setup?.id),p=members(d).find(v=>v.id===D.setup?.pid)
  if(!d||!p)return codes()
- if(D.setup.online)return tabletLogin()
- wizard(6,'配置平板网络',()=>box(info(d.name,code(d))+'<label>选择 Wi-Fi<select id="network"><option>小林家庭网络</option><option>客厅 Wi-Fi</option></select></label>'+hint('演示网络免密，无需输入真实密码。'))+wide('连接网络',()=>{D.setup.online=value('network');save();tabletLogin()}))
+ if(D.setup.online)return tabletLogin(D.setup)
+ networkStep(D.setup,()=>codes())
 }
-function tabletLogin(){
- const d=D.devs.find(v=>v.id===D.setup?.id)
- if(!d||!D.setup.online)return startSetup()
- const p=members(d).find(v=>v.id===D.setup.pid)
- wizard(7,'手机号登录',()=>box(info(d.name,'已连接 · '+D.setup.online)+input('loginPhone','被监护人手机号',p?.phone||'',11)+hint('请使用手机 App 为被监护人登记的手机号。'))+wide('手机号登录',()=>{
+function networkStep(session,prev){
+ const d=D.devs.find(v=>v.id===session.id)
+ wizard(6,'配置平板网络',()=>box(info(d.name,session.number||code(d))+'<label>选择 Wi-Fi<select id="network"><option>小林家庭网络</option><option>客厅 Wi-Fi</option></select></label>'+hint('演示网络免密，无需输入真实密码。'))+wide('下一步',()=>{session.online=value('network');if(!session.preview){D.setup=session;save()}tabletLogin(session)}),prev)
+}
+function tabletLogin(session){
+ const d=D.devs.find(v=>v.id===session?.id)
+ if(!d||!session.online)return startSetup()
+ const p=members(d).find(v=>v.id===session.pid)
+ wizard(7,'手机号登录',()=>box(info(d.name,'已连接 · '+session.online)+input('loginPhone','被监护人手机号',p?.phone||'',11)+hint('已填入被监护人手机号，可直接继续。'))+wide('下一步',()=>{
  const who=members(d).find(v=>v.phone===value('loginPhone'))
  if(!who)return err('该手机号未绑定此小林，请核对后重新输入。')
- faceStep(who)
- })+btn('重新配网',()=>{delete D.setup.online;save();startSetup()},'wide'))
+ faceStep(who,session)
+ }),()=>networkStep(session,()=>codes()))
 }
-function faceStep(p){
+function faceStep(p,session){
  const known=p.face
  wizard(8,known?'刷脸登录':'录入人脸',()=>box(illustration('face')+info(p.name,known?'已有人脸信息，请正对屏幕完成验证。':'手机端尚未录入人脸。请面向屏幕，保持光线充足并露出完整面部。'))+
- wide(known?'模拟刷脸登录':'模拟录入并登录',()=>{
- if(p.dev!==D.setup?.id||!D.setup.online)return startSetup()
- p.face=true;D.pad=p.dev;D.login[p.dev]=p.id;D.setup.pid=p.id;D.setup.completed=true;save();finishSetup();say('登录成功 · '+p.name)
- })+btn('模拟失败',()=>err('未识别到清晰人脸，请调整位置后重试。'),'wide'),tabletLogin)
+ wide('完成并进入首页',()=>{
+ if(p.dev!==session?.id||!session.online)return startSetup()
+ p.face=true;D.pad=p.dev;D.login[p.dev]=p.id;if(!session.preview){session.pid=p.id;session.completed=true;D.setup=session}save();finishSetup();say('登录成功 · '+p.name)
+ }),()=>tabletLogin(session))
 }
 window.addEventListener('load',()=>{if(pad&&hash==='#codes')return codes()
  if(!pad&&hash==='#resume'&&D.setup?.id===D.app&&admin())return enroll()
