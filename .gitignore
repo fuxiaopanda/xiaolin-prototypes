@@ -1,0 +1,8 @@
+dist/
+node_modules/
+*.log
+.env*
+*.docx
+*.pdf
+.DS_Store
+Thumbs.db

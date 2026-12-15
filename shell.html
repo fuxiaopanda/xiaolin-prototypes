@@ -1,0 +1,57 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>小林机器人 · 版本体验</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#152e50;font:14px/1.65 "Microsoft YaHei",sans-serif;background:radial-gradient(ellipse at top,#d7eaff,#f4f8fd);height:100dvh;overflow:hidden}
+iframe{border:0;width:100%;height:100%;display:block}
+aside{position:fixed;top:8vh;max-height:84vh;overflow:auto;width:clamp(206px,20vw,300px);padding:22px;background:#ffffffeb;border:1px solid #fff;border-radius:22px;box-shadow:0 14px 48px #365d8813}
+#catalog{left:4vw;width:clamp(200px,17vw,258px)}#notes{right:4vw}
+h2{font-size:18px;margin:0 0 20px;display:flex;justify-content:space-between;align-items:center}
+small,time{color:#637a96;font-size:12px}button,a{cursor:pointer;color:inherit;font:inherit;text-decoration:none;border:0;background:transparent}
+#catalog a{display:block;border-radius:14px;margin:7px 0;padding:13px;border:1px solid transparent}
+#catalog a:hover,button:hover{background:#eaf3ff}
+#catalog a[aria-current=true]{background:#e9f3ff;border-color:#a8cfff;color:#105dcc}
+strong{font-size:18px;display:block;line-height:1.5}
+em{float:right;background:#2476ef;color:white;font:12px/22px sans-serif;border-radius:7px;padding:0 7px}
+#share,.action{width:100%;border-radius:11px;background:#edf4ff;color:#1569d6;padding:9px;margin-top:12px}
+#catalog small{display:block;padding-top:15px;border-top:1px solid #e2ebf6}
+#details{border-top:1px solid #e2ebf6;padding-top:16px}
+ul{padding-left:19px;margin:14px 0 0;color:#38516d}li{margin:12px 0}li::marker{color:#3182fb}
+#mobile,.close,#veil{display:none}
+#notes.focus{outline:3px solid #72b3ff}
+@media(max-width:1180px),(max-aspect-ratio: 128/100){
+iframe{height:calc(100% - 46px)}#mobile{display:flex;height:46px;justify-content:space-between;align-items:center;padding:0 12px;font-size:13px;background:#ffffffb8}
+#mobile button{color:#1667d2;padding:8px}aside{display:none}aside.open,#catalog.open{display:block;z-index:3;top:50%;left:50%;width:min(90vw,360px);transform:translate(-50%,-50%)}.close{display:block;font-size:20px}
+#veil.on{display:block;position:fixed;inset:0;background:#10284955;z-index:2}}
+</style>
+<div id="mobile"><button onclick="showSide('catalog')">版本目录</button><b id="badge"></b><button onclick="openReleaseNotes()">更新说明</button></div>
+<iframe title="交互模拟器"></iframe><div id="veil" onclick="dismiss()"></div>
+<aside id="catalog"><h2>版本目录<button class="close" aria-label="关闭目录" onclick="dismiss()">×</button></h2><nav></nav><small id="product"></small><button id="share">复制版本链接</button></aside>
+<aside id="notes"><h2>更新说明<button class="close" aria-label="关闭说明" onclick="dismiss()">×</button></h2><div id="details" aria-live="polite"></div></aside>
+<script>
+const data=DATA_HERE
+const $=s=>document.querySelector(s),latest=data.versions[0],nameOfProduct=data.product==='app'?'小林 App':'小林机器人平板'
+let current
+function dismiss(){document.querySelectorAll('aside').forEach(a=>a.classList.remove('open','focus'));$('#veil').classList.remove('on')}
+function showSide(id){dismiss();$('#'+id).classList.add('open');$('#veil').classList.add('on')}
+function openReleaseNotes(){showSide('notes');$('#notes').classList.add('focus');$('#notes').scrollTop=0;setTimeout(()=>$('#notes').classList.remove('focus'),1800)}
+function render(){
+ dismiss()
+ current=data.versions.find(v=>location.hash==='#v'+v.id)||latest
+ document.title=nameOfProduct+' · V'+current.id
+ $('#badge').textContent=document.title
+ $('#product').textContent=nameOfProduct+' · 共 '+data.versions.length+' 个版本'
+ $('nav').innerHTML=data.versions.map(v=>'<a aria-current="'+(current===v)+'" href="#v'+v.id+'">'+(v===latest?'<em>最新</em>':'')+'<strong>V'+v.id+'</strong>'+v.title+'<br><time>'+v.date+'</time></a>').join('')
+ $('#details').innerHTML='<time>'+current.date+'　/　V'+current.id+'</time><strong>'+current.title+'</strong><ul>'+current[data.product].map(t=>'<li>'+t+'</li>').join('')+'</ul>'+(current===latest?'<small>正在体验最新版本</small>':'<a style="display:block" class="action" href="#v'+latest.id+'">切换到最新版 V'+latest.id+' →</a>')
+ $('iframe').srcdoc=data.screens[current.id].replace('ASSETS',()=>JSON.stringify(data.pics)).replace('<main','<style>body{background:transparent}</style><main')
+}
+$('nav').onclick=dismiss
+$('#share').onclick=async function(){
+ const url=location.href.split('#')[0]+'#v'+current.id
+ try{await navigator.clipboard.writeText(url)}catch{
+ let t=document.createElement('textarea');t.value=url;document.body.append(t);t.select();let ok=document.execCommand('copy');t.remove();if(!ok)return prompt('复制版本链接',url)}
+ this.textContent='已复制 V'+current.id+' 链接';setTimeout(()=>this.textContent='复制版本链接',1800)
+}
+window.onhashchange=render
+window.onkeydown=e=>{if(e.key==='Escape')dismiss()}
+render()
+</script></html>

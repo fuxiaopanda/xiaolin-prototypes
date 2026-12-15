@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>小林后台 · 兜底话术编辑 页面示例</title>
+<style>
+:root{
+  --primary:#409eff;--success:#67c23a;--warning:#e6a23c;--danger:#f56c6c;--info:#909399;
+  --text:#303133;--text2:#606266;--text3:#909399;--border:#dcdfe6;--border-light:#ebeef5;
+  --header-bg:#f5f7fa;--sidebar:#263445;--sidebar-sub:#1f2b38;--sidebar-logo:#18222e;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font:14px/1.5 "Helvetica Neue",Helvetica,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",Arial,sans-serif;color:var(--text);background:#f0f2f5;min-width:1180px}
+a{color:var(--primary);text-decoration:none}
+
+.proto-bar{position:sticky;top:0;z-index:50;height:48px;background:#111827;color:#fff;display:flex;align-items:center;gap:24px;padding:0 20px;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.proto-bar .proto-title{font-size:15px;font-weight:600;white-space:nowrap}
+.proto-bar .proto-title em{font-style:normal;color:#93c5fd;font-weight:400;font-size:12px;margin-left:8px}
+.proto-bar .proto-nav{display:flex;gap:6px;flex-wrap:nowrap}
+.proto-bar .proto-nav a{color:#cbd5e1;font-size:13px;padding:5px 12px;border-radius:4px;white-space:nowrap}
+.proto-bar .proto-nav a:hover{background:#1f2937;color:#fff}
+.proto-bar .proto-nav a.active{background:var(--primary);color:#fff}
+.proto-bar .proto-note{margin-left:auto;font-size:12px;color:#9ca3af;white-space:nowrap}
+
+.admin{display:flex;align-items:stretch;min-height:100vh}
+.sidebar{width:200px;flex:0 0 200px;background:var(--sidebar);color:#bfcbd9;position:sticky;top:0;height:100vh;overflow-y:auto}
+.sidebar::-webkit-scrollbar{width:0}
+.logo{height:50px;background:var(--sidebar-logo);display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px;font-weight:600;letter-spacing:.5px}
+.menu{list-style:none;margin:0;padding:0}
+.menu>li>a{display:flex;align-items:center;gap:10px;height:46px;padding:0 20px;color:#bfcbd9;font-size:14px;text-decoration:none;cursor:pointer}
+.menu>li>a:hover{background:rgba(255,255,255,.04)}
+.menu>li>a.active{color:var(--primary);background:rgba(64,158,255,.08)}
+.menu svg{width:16px;height:16px;flex:0 0 16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.submenu{list-style:none;margin:0;padding:0;background:var(--sidebar-sub)}
+.submenu li a{display:flex;align-items:center;justify-content:space-between;height:42px;padding:0 20px 0 38px;color:#bfcbd9;font-size:14px;text-decoration:none}
+.submenu li a:hover{color:#fff}
+.submenu li a.active{color:var(--primary);background:rgba(64,158,255,.1)}
+.badge-new{font-size:10px;line-height:16px;padding:0 5px;border-radius:8px;background:var(--danger);color:#fff;margin-left:6px}
+
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{height:50px;background:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 20px;border-bottom:1px solid var(--border-light);position:sticky;top:0;z-index:20}
+.crumb{font-size:14px;color:var(--text3)}
+.crumb b{color:var(--text);font-weight:400}
+.crumb i{font-style:normal;margin:0 6px}
+.user{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text2)}
+.avatar{width:28px;height:28px;border-radius:50%;background:#e6f1ff;color:var(--primary);display:flex;align-items:center;justify-content:center;font-size:12px}
+.caret{font-size:10px;color:var(--text3)}
+
+.content{padding:16px 20px 40px}
+.card{background:#fff;border-radius:4px;padding:20px 20px 24px;box-shadow:0 1px 2px rgba(0,0,0,.03)}
+.card + .card{margin-top:16px}
+.card-title{font-size:15px;font-weight:600;margin:0 0 14px;display:flex;align-items:center;gap:8px}
+.card-title small{font-weight:400;color:var(--text3);font-size:12px}
+
+.notice{background:#f4f4f5;color:var(--text2);border-radius:4px;padding:9px 14px;display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:16px}
+.notice .ico{width:16px;height:16px;border-radius:50%;background:#909399;color:#fff;font-size:11px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 16px}
+.notice.warn{background:#fdf6ec;color:#b88230}
+.notice.warn .ico{background:var(--warning)}
+.notice .spacer{flex:1}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.stat{border:1px solid var(--border-light);border-radius:4px;padding:12px 16px;display:flex;flex-direction:column;gap:4px}
+.stat .k{font-size:12px;color:var(--text3)}
+.stat .v{font-size:22px;font-weight:600;color:var(--text)}
+.stat .v small{font-size:12px;font-weight:400;color:var(--text3);margin-left:4px}
+
+.filter{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.filter .lbl{font-size:13px;color:var(--text2)}
+.filter .spacer{flex:1}
+.input{height:32px;border:1px solid var(--border);border-radius:4px;padding:0 10px;font-size:13px;width:210px;color:var(--text);background:#fff;outline:none}
+.input:focus{border-color:var(--primary)}
+.select{height:32px;border:1px solid var(--border);border-radius:4px;padding:0 26px 0 10px;font-size:13px;color:var(--text);background:#fff url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M0 0l5 6 5-6z' fill='%23c0c4cc'/></svg>") no-repeat right 8px center;appearance:none;outline:none;min-width:120px}
+.select:focus{border-color:var(--primary)}
+.filter .input.sm{width:200px}
+
+.btn{height:32px;padding:0 15px;border-radius:4px;border:1px solid var(--border);background:#fff;cursor:pointer;font-size:13px;color:var(--text2);font-family:inherit;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.btn:hover{color:var(--primary);border-color:#c6e2ff;background:#ecf5ff}
+.btn-primary{background:var(--primary);border-color:var(--primary);color:#fff}
+.btn-primary:hover{background:#66b1ff;border-color:#66b1ff;color:#fff}
+.btn-success{background:var(--success);border-color:var(--success);color:#fff}
+.btn-success:hover{background:#85ce61;border-color:#85ce61;color:#fff}
+.btn-sm{height:28px;padding:0 10px;font-size:12px}
+.btn-text{border:none;background:none;padding:0;height:auto;color:var(--primary);cursor:pointer;font-size:13px;font-family:inherit}
+.btn-text:hover{text-decoration:underline}
+.btn-text.warn{color:var(--warning)}
+.btn-text.danger{color:var(--danger)}
+.btn-text + .btn-text{margin-left:12px}
+
+.table-wrap{overflow-x:auto}
+table.el{width:100%;border-collapse:collapse;font-size:13px}
+table.el th{background:var(--header-bg);color:var(--text2);font-weight:600;text-align:left;padding:10px 12px;border-bottom:1px solid var(--border-light);white-space:nowrap}
+table.el td{padding:10px 12px;border-bottom:1px solid var(--border-light);color:var(--text);vertical-align:middle}
+table.el tr:hover td{background:#f5f7fa}
+table.el td.num{color:var(--text3)}
+table.el .muted{color:var(--text3)}
+table.el .desc{max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text2)}
+.cell-sub{font-size:12px;color:var(--text3);margin-top:2px}
+.tags-cell{white-space:nowrap}
+.pager{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin-top:14px;font-size:13px;color:var(--text2)}
+.pager .pg{min-width:28px;height:28px;border-radius:3px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--border);background:#fff;cursor:pointer;padding:0 6px}
+.pager .pg.active{color:var(--primary);border-color:var(--primary)}
+.pager .total{margin-right:auto}
+
+.tag{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:3px;font-size:12px;border:1px solid transparent;white-space:nowrap;line-height:1}
+.tag + .tag{margin-left:4px}
+.tag-blue{color:var(--primary);background:#ecf5ff;border-color:#d9ecff}
+.tag-green{color:var(--success);background:#f0f9eb;border-color:#e1f3d8}
+.tag-orange{color:var(--warning);background:#fdf6ec;border-color:#faecd8}
+.tag-red{color:var(--danger);background:#fef0f0;border-color:#fde2e2}
+.tag-gray{color:var(--info);background:#f4f4f5;border-color:#e9e9eb}
+.tag-purple{color:#8b5cf6;background:#f3efff;border-color:#e5dbff}
+.dot{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.dot.ok{background:var(--success)}.dot.warn{background:var(--warning)}
+
+.ban-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px 16px}
+.ban-item{border:1px solid var(--border-light);border-radius:4px;padding:10px 12px}
+.ban-item .b-t{font-size:13px;font-weight:600;color:var(--text);margin-bottom:4px;display:flex;align-items:center;gap:6px}
+.ban-item .b-w{font-size:12px;color:var(--text3)}
+.ban-item .b-w code{background:#f4f4f5;padding:0 5px;border-radius:3px;margin-right:4px}
+.ban-edit-row{border:1px solid var(--border-light);border-radius:4px;padding:12px;margin-bottom:12px}
+.ban-edit-head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.ban-edit-head .ban-cat{width:170px}
+.ban-edit-row .multi{min-height:30px}
+
+.legend{margin-top:16px;border-top:1px dashed var(--border-light);padding-top:12px}
+.legend h4{margin:0 0 8px;font-size:13px;color:var(--text2)}
+.legend ol{margin:0;padding-left:20px;font-size:12px;color:var(--text3);line-height:1.9}
+.anno{display:inline-flex;width:16px;height:16px;border-radius:50%;background:var(--primary);color:#fff;font-size:11px;align-items:center;justify-content:center;vertical-align:middle;margin-left:5px;font-weight:600}
+
+.mask{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:100;align-items:flex-start;justify-content:center;padding-top:6vh}
+.mask.show{display:flex}
+.dialog{width:680px;background:#fff;border-radius:6px;box-shadow:0 12px 32px rgba(0,0,0,.25);overflow:hidden;max-height:88vh;display:flex;flex-direction:column}
+.dialog-h{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--border-light)}
+.dialog-h h3{margin:0;font-size:16px;font-weight:600;display:flex;align-items:center;gap:8px}
+.dialog-h .x{cursor:pointer;font-size:18px;color:var(--text3);line-height:1}
+.dialog-b{padding:20px 24px 8px;overflow-y:auto}
+.dialog-f{display:flex;justify-content:flex-end;gap:10px;padding:12px 20px 18px;border-top:1px solid var(--border-light);align-items:center}
+.dialog-f .note{margin-right:auto;font-size:12px;color:var(--text3)}
+.frow{display:grid;grid-template-columns:100px 1fr;align-items:flex-start;gap:0 10px;margin-bottom:16px}
+.frow .fl{font-size:13px;color:var(--text2);text-align:right;padding-top:7px;height:32px;line-height:22px}
+.frow .fl b{color:var(--danger);font-weight:400;margin-right:3px}
+.frow .fc{display:flex;flex-direction:column;gap:4px}
+.frow .fc .input,.frow .fc .select{width:100%}
+.frow textarea{width:100%;min-height:72px;border:1px solid var(--border);border-radius:4px;padding:6px 10px;font-size:13px;font-family:inherit;resize:vertical;outline:none}
+.frow textarea:focus{border-color:var(--primary)}
+.cnt{font-size:12px;color:var(--text3);text-align:right}
+.cnt.warn{color:var(--danger)}
+.multi{min-height:32px;border:1px solid var(--border);border-radius:4px;padding:3px 6px;display:flex;flex-wrap:wrap;gap:4px;align-items:center;background:#fff}
+.multi .chip{height:22px;padding:0 7px;background:#f0f2f5;font-size:12px;border-radius:3px;display:inline-flex;gap:6px;align-items:center}
+.multi .chip .x{color:var(--text3);cursor:pointer}
+.multi input{border:none;outline:none;font-size:13px;flex:1;min-width:80px;height:22px;font-family:inherit}
+.new-flag{font-size:10px;line-height:16px;padding:0 5px;border-radius:8px;background:var(--primary);color:#fff;margin-left:5px;vertical-align:middle}
+.readonly{background:#f5f7fa;color:var(--text3);cursor:not-allowed}
+.select.readonly,.select:disabled{background:#f5f7fa;color:var(--text3);cursor:not-allowed}
+
+.speech{display:flex;gap:12px;background:#f6fbff;border:1px solid #d9ecff;border-radius:6px;padding:14px 16px;margin-top:4px}
+.speech .sp-ico{width:30px;height:30px;border-radius:50%;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;flex:0 0 30px;font-size:14px}
+.speech .sp-txt{font-size:15px;line-height:1.8;color:var(--text)}
+.speech .sp-src{font-size:12px;color:var(--text3);margin-top:6px}
+.meta-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px 16px;margin-top:14px;font-size:13px}
+.meta-grid div{display:flex;gap:8px}
+.meta-grid .k{color:var(--text3);min-width:70px}
+.meta-grid .v{color:var(--text2)}
+
+.ban-alert{display:none;border:1px solid #fde2e2;background:#fef0f0;border-radius:4px;padding:10px 12px;margin-bottom:16px}
+.ban-alert.show{display:block}
+.ban-alert .b-t{color:var(--danger);font-size:13px;font-weight:600;margin-bottom:6px}
+.ban-alert .b-w{font-size:12px;color:var(--text2)}
+.ban-alert code{background:#fff;border:1px solid #fde2e2;border-radius:3px;padding:0 5px;margin-right:6px;color:var(--danger)}
+
+.batch-result{margin-top:14px;border-top:1px dashed var(--border-light);padding-top:12px}
+.toast{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);background:rgba(0,0,0,.75);color:#fff;padding:9px 18px;border-radius:4px;font-size:13px;z-index:200;display:none}
+.toast.show{display:block}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:13px}
+.kv .k{color:var(--text3)}
+.kv .v{color:var(--text2)}
+
+/* ===== 版本归档入口 ===== */
+.top-left{display:flex;align-items:center;gap:16px;min-width:0}
+.archive-box{position:relative;flex:0 0 auto}
+.archive-btn{height:32px;padding:0 10px;border:1px solid #dcdfe6;border-radius:4px;background:#fff;color:#606266;font-size:12px;font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.archive-btn:hover{color:#409eff;border-color:#c6e2ff;background:#ecf5ff}
+.archive-btn .archive-icon{font-size:13px;line-height:1}
+.archive-btn .caret{color:#c0c4cc;font-size:10px;margin-left:2px}
+.archive-menu{display:none;position:absolute;left:0;top:36px;width:248px;background:#fff;border:1px solid #ebeef5;border-radius:6px;box-shadow:0 10px 28px rgba(31,45,61,.16);padding:8px;z-index:300}
+.archive-menu.show{display:block}
+.archive-h{padding:6px 8px 8px;font-size:12px;color:#909399}
+.archive-item{width:100%;border:0;background:transparent;border-radius:4px;padding:8px 9px;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;font-family:inherit;text-align:left}
+.archive-item:hover{background:#f5f7fa}
+.archive-item.active{background:#ecf5ff}
+.archive-item b{font-size:13px;color:#303133;font-weight:600}
+.archive-item.active b{color:#409eff}
+.archive-item span{font-size:12px;color:#909399;white-space:nowrap}
+.archive-empty{margin-top:6px;padding:8px 9px;border-top:1px solid #f0f2f5;font-size:12px;line-height:1.6;color:#c0c4cc}
+
+/* sidebar badge nowrap */
+
+.menu>li>a,.submenu li a{white-space:nowrap}
+.menu .badge-new,.submenu .badge-new{flex:0 0 auto;margin-left:6px}
+.archive-icon svg{display:block}
+
+</style>
+</head>
+<body>
+
+<div class="admin">
+    <aside class="sidebar">
+    <div class="logo"><span>AI看护系统</span></div>
+    <ul class="menu">
+      <li><a href="#" ><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg><span>数据面板</span></a></li>
+      <li>
+        <a href="#"><svg viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="12" rx="2"/><circle cx="9" cy="13" r="1"/><circle cx="15" cy="13" r="1"/><path d="M12 7V3"/></svg><span>机器人管理</span><span style="margin-left:auto;font-size:10px">⌃</span></a>
+        <ul class="submenu">
+          <li><a href="#" data-demo><span>机器人配置</span></a></li>
+          <li><a href="device-manage.html"><span>设备管理</span><span class="badge-new">新</span></a></li>
+        </ul>
+      </li>
+      <li><a href="chat.html" ><svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4z"/></svg><span>聊天记录</span></a></li>
+      <li><a href="#" ><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1.5-4 4-5 7-5s5.5 1 7 5"/></svg><span>个人档案</span></a></li>
+      <li><a href="#" ><svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg><span>移动端账号管理</span></a></li>
+      <li><a href="#" ><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20c1-3.5 3.5-5 6-5s5 1.5 6 5"/><circle cx="17" cy="9" r="2.5"/><path d="M15 15c3 0 5 1.5 6 4.5"/></svg><span>紧急联系人管理</span></a></li>
+      <li><a href="#" ><svg viewBox="0 0 24 24"><path d="M12 3l9 17H3z"/><path d="M12 10v4M12 17v.5"/></svg><span>紧急求救记录</span></a></li>
+      <li><a href="alarm-record.html" ><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0112 0c0 5 2 6 2 7H4c0-1 2-2 2-7"/><path d="M10 19a2 2 0 004 0"/></svg><span>告警记录管理</span><span class="badge-new">新</span></a></li>
+      <li>
+        <a href="#" class="active"><svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4-9 4z"/><path d="M3 12l9 4 9-4"/><path d="M3 17l9 4 9-4"/></svg><span>内容运营</span><span style="margin-left:auto;font-size:10px">⌃</span></a>
+        <ul class="submenu">
+          <li><a href="#" data-demo><span>可信知识</span></a></li>
+          <li><a href="#" data-demo><span>新闻助手</span></a></li>
+          <li><a href="recipe-norm.html"><span>做饭教程</span><span class="badge-new">新</span></a></li>
+          <li><a href="#" data-demo><span>阿尔法音乐</span></a></li>
+          <li><a href="music-review.html"><span>音乐审核</span><span class="badge-new">新</span></a></li>
+          <li><a href="fallback.html" class="active"><span>兜底话术编辑</span><span class="badge-new">新</span></a></li>
+          <li><a href="#" data-demo><span>生活小妙招</span></a></li>
+          <li><a href="#" data-demo><span>关怀服务配置</span></a></li>
+          <li><a href="#" data-demo><span>机器人语种配置</span></a></li>
+        </ul>
+      </li>
+      <li><a href="#" ><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg><span>OTA APP升级</span></a></li>
+      <li><a href="#" ><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6v6H9z"/></svg><span>OTA RK升级</span></a></li>
+      <li><a href="#" ><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/></svg><span>屏显视频</span></a></li>
+    </ul>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="top-left">
+<div class="archive-box">
+  <button class="archive-btn" id="archiveBtn" type="button" title="切换历史归档版本">
+    <svg class="archive-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8"/><path d="M10 12h4"/></svg><span>归档：12月V1</span><span class="caret">▾</span>
+  </button>
+  <div class="archive-menu" id="archiveMenu">
+    <div class="archive-h">日期版本</div>
+    <button class="archive-item active" type="button" data-version="2026-12-v1">
+      <b>12月V1</b><span>当前版本</span>
+    </button>
+    <div class="archive-empty">后续修改生成新日期版本后，可在此切换。</div>
+  </div>
+</div>
+<div class="crumb"><span>内容运营</span><i>/</i><b>兜底话术编辑</b></div></div>
+      <div class="user"><span class="avatar">小林</span><span>小林668</span><span class="caret">▾</span></div>
+    </header>
+
+    <div class="content">
+      <div class="notice"><span class="ico">i</span><span>所有答不上来、资源不存在、操作失败的回复，统一在这里维护：每条话术必须同时包含「说明原因 + 替代方向」，禁止出现禁用表述；改完上架，机器人下次回复即生效，无需发版。<span class="anno">1</span></span></div>
+
+      <div class="stats">
+        <div class="stat"><span class="k">场景话术</span><span class="v">15<small>条</small></span></div>
+        <div class="stat"><span class="k">已上架</span><span class="v" style="color:var(--success)">14<small>条</small></span></div>
+        <div class="stat"><span class="k">已下架</span><span class="v" style="color:var(--warning)">1<small>条 · 回落通用兜底</small></span></div>
+        <div class="stat"><span class="k">通用兜底</span><span class="v">1<small>条</small></span></div>
+      </div>
+
+      <div class="card">
+        <div class="filter">
+          <span class="lbl">场景分组</span>
+          <select class="select" id="fGroup"><option value="">全部</option></select>
+          <span class="lbl">状态</span>
+          <select class="select" id="fStatus">
+            <option value="">全部</option><option value="on">上架</option><option value="off">下架</option><option value="gen">通用兜底</option>
+          </select>
+          <span class="lbl">关键词</span><input class="input sm" id="fKw" placeholder="场景名称 / 触发说法 / 话术内容">
+          <button class="btn btn-primary" id="fSearch">查询</button>
+          <button class="btn" id="fReset">重置</button>
+          <span class="spacer"></span>
+          <button class="btn" data-demo-open="batchDialog">批量导入</button>
+          <button class="btn btn-primary" data-edit="new">新增话术</button>
+        </div>
+        <div class="table-wrap">
+          <table class="el">
+            <thead><tr><th>编码</th><th>场景分组</th><th>场景名称</th><th>触发说法</th><th>话术正文</th><th>替代方向</th><th>排序</th><th>状态</th><th>操作</th></tr></thead>
+            <tbody id="rowBody"></tbody>
+          </table>
+        </div>
+        <div class="pager"><span class="total" id="pagerTotal">共 16 条</span><span class="pg">‹</span><span class="pg active">1</span><span class="pg">2</span><span class="pg">›</span></div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">禁用关键词规则 <small>保存话术时自动校验，命中即拦截并提示具体词语</small><button class="btn btn-sm" data-ban-open>编辑规则</button></h3>
+        <div class="ban-grid" id="banGrid"></div>
+      </div>
+
+      <div class="legend">
+        <h4>本页说明（与端侧及其他模块的联动）</h4>
+        <ol>
+          <li>机器人端命中场景后播这里配好的话术；播报前再做一次禁用词拦截，拦截后不得原句播出。</li>
+          <li>打电话、呼救前先检查联系人是否存在，为空直接播补录引导话术；联系人为同一会话引导最多 2 次，拒绝后不再重复。</li>
+          <li>菜谱未命中的推荐项取自做饭教程真实条目；笑话、故事只能来自本地内容库，不即兴编造。</li>
+          <li>下架话术不参与端侧匹配，该场景回落通用兜底，不出现空回复；兜底播完保持会话，可随时被唤醒词打断。</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 新增 / 编辑话术 -->
+<div class="mask" id="editDialog">
+  <div class="dialog">
+    <div class="dialog-h"><h3 id="editTitle">新增话术</h3><span class="x" data-close>×</span></div>
+    <div class="dialog-b">
+      <div class="ban-alert" id="banAlert">
+        <div class="b-t">保存校验未通过：话术正文含禁用表述，已拦截</div>
+        <div class="b-w" id="banAlertWords"></div>
+      </div>
+      <div class="frow"><span class="fl"><b>*</b>场景编码</span><div class="fc"><input class="input readonly" id="fCode" readonly placeholder="系统预置，不可改"></div></div>
+      <div class="frow"><span class="fl">场景分组</span><div class="fc"><select class="select" id="fGroup2"></select></div></div>
+      <div class="frow"><span class="fl"><b>*</b>场景名称</span><div class="fc"><input class="input" id="fName" placeholder="如：打电话无联系人"></div></div>
+      <div class="frow"><span class="fl">触发说法</span><div class="fc"><div class="multi" id="fTriggers"><input id="triggerInput" placeholder="输入触发说法，回车添加（如：给女儿打电话）"></div><span class="hint" style="font-size:12px;color:var(--text3)">老人常说的口语说法，用于端侧命中场景</span></div></div>
+      <div class="frow"><span class="fl"><b>*</b>兜底话术正文</span><div class="fc"><textarea id="fBody" placeholder="必须同时包含：说明原因 + 替代方向；语气口语化、句子短"></textarea><div class="cnt" id="fCnt">已写 0 字</div></div></div>
+      <div class="frow"><span class="fl"><b>*</b>替代方向</span><div class="fc"><textarea id="fDir" style="min-height:48px" placeholder="一句话概括下一步去哪、怎么做，如：引导去 App 紧急联系人添加，给可跟读指令"></textarea></div></div>
+      <div class="frow"><span class="fl">排序</span><div class="fc"><input class="input" id="fOrder" style="width:120px" type="number" value="1"><span class="hint" style="font-size:12px;color:var(--text3)">同分组内数字越小越靠前</span></div></div>
+    </div>
+    <div class="dialog-f"><span class="note">保存前自动校验禁用词；校验通过才可上架</span><button class="btn" data-close>取消</button><button class="btn btn-primary" id="editSave">保存</button></div>
+  </div>
+</div>
+
+<!-- 预览 -->
+<div class="mask" id="previewDialog">
+  <div class="dialog">
+    <div class="dialog-h"><h3>话术预览 <span class="tag tag-gray">只读 · 不会触发机器人播报</span></h3><span class="x" data-close>×</span></div>
+    <div class="dialog-b">
+      <div class="speech"><span class="sp-ico">🔊</span><div><div class="sp-txt" id="pvBody"></div><div class="sp-src" id="pvSrc"></div></div></div>
+      <div class="meta-grid" id="pvMeta"></div>
+    </div>
+    <div class="dialog-f"><span class="note">预览仅展示后台配置的完整效果</span><button class="btn" data-close>关闭</button></div>
+  </div>
+</div>
+
+<!-- 批量导入 -->
+<div class="mask" id="batchDialog">
+  <div class="dialog" style="width:620px">
+    <div class="dialog-h"><h3>批量导入话术</h3><span class="x" data-close>×</span></div>
+    <div class="dialog-b">
+      <div class="filter" style="margin-bottom:12px">
+        <button class="btn" data-demo>下载导入模板</button>
+        <button class="btn btn-primary" data-demo>选择文件上传</button>
+        <span class="muted" style="font-size:12px;color:var(--text3)">模板列：场景编码、场景名称、触发说法、话术正文、替代方向、排序</span>
+      </div>
+      <div class="batch-result">
+        <h4 style="margin:0 0 10px;font-size:13px;color:var(--text2)">导入结果（示例）</h4>
+        <table class="el">
+          <thead><tr><th>行号</th><th>场景编码</th><th>结果</th><th>原因</th></tr></thead>
+          <tbody>
+            <tr><td class="num">1</td><td>SC016</td><td><span class="tag tag-green">导入成功</span></td><td class="muted">—</td></tr>
+            <tr><td class="num">3</td><td>SC017</td><td><span class="tag tag-red">失败</span></td><td>话术正文含禁用词：<code style="color:var(--danger)">不知道</code></td></tr>
+            <tr><td class="num">5</td><td>SC099</td><td><span class="tag tag-red">失败</span></td><td>场景编码不存在或不可编辑</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="dialog-f"><span class="note">失败行不入库，按提示修改后重新导入</span><button class="btn" data-close>关闭</button></div>
+  </div>
+</div>
+
+<!-- 操作记录 -->
+<div class="mask" id="recordDialog">
+  <div class="dialog" style="width:620px">
+    <div class="dialog-h"><h3>操作记录 <span class="tag tag-gray" id="recordCode"></span></h3><span class="x" data-close>×</span></div>
+    <div class="dialog-b">
+      <table class="el">
+        <thead><tr><th>时间</th><th>操作人</th><th>操作</th><th>改前 → 改后</th></tr></thead>
+        <tbody id="recordBody"></tbody>
+      </table>
+    </div>
+    <div class="dialog-f"><span class="note">谁改的、什么时候改的、改前改后内容均可追溯</span><button class="btn" data-close>关闭</button></div>
+  </div>
+</div>
+
+<!-- 禁用词规则编辑 -->
+<div class="mask" id="banDialog">
+  <div class="dialog" style="width:720px">
+    <div class="dialog-h"><h3>禁用关键词规则 <span class="tag tag-gray">保存话术时按最新规则校验</span></h3><span class="x" data-close>×</span></div>
+    <div class="dialog-b" id="banEditor"></div>
+    <div class="dialog-f">
+      <button class="btn" id="banAddCat">新增类别</button>
+      <span class="note">命中任一禁用词的话术无法保存；空回复（空文本/纯符号）由系统强制拦截</span>
+      <button class="btn" data-close>取消</button>
+      <button class="btn btn-primary" id="banSave">保存规则</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===== 数据 ===== */
+const GROUPS = ['联系呼救','聊天问答','听书看戏','做饭生活','拍照做图','提醒关怀','监控健康','设备网络','账号绑定'];
+let BANNED = [
+  {cat:'纯否定', words:['不知道','不清楚','不明白','不懂']},
+  {cat:'空槽病句', words:['没有找到有什么','没找到有什么']},
+  {cat:'敷衍打发', words:['换一道菜','自己想','随便']},
+  {cat:'半截话', words:['没找到联系电话','没法回答']},
+  {cat:'虚构成功', words:['已帮您呼叫','已拨通']},
+  {cat:'即兴编造', words:['我给你编一个','瞎编']},
+  {cat:'生硬技术词', words:['接口异常','未授权','系统错误']},
+  {cat:'空回复', words:['空文本','纯符号'], sys:true}
+];
+let DATA = [
+  {code:'SC001', group:'联系呼救', name:'打电话无联系人', triggers:['打电话','给家人打电话','拨号'], dir:'引导去 App 添加紧急联系人，给一句可跟读指令', order:1, status:'on',
+   body:'您先别急，咱们现在还没存可以联系的家里人，我这会儿还没法帮您把电话打出去。您让家人在手机 App 的紧急联系人里添一位，把号码核对好；添好了您跟我说他的称呼，我再帮您拨。要是您现在想弄，我一步步跟您说怎么加，好吗？'},
+  {code:'SC002', group:'联系呼救', name:'呼救无联系人', triggers:['救命救命','帮帮我','我摔倒了','叫救护车'], dir:'按设备能力给可行求助路径，不虚构呼叫成功', order:2, status:'on',
+   body:'您别慌，我在呢。现在还没留紧急联系人，我暂时没法替您把求助消息发给家人。身边要是有人，先请人家帮您联系一下；等方便了，让家人在手机 App 里添上紧急联系人，以后再遇上情况，您喊我“救命救命”，我就按顺序帮您联系。'},
+  {code:'SC003', group:'联系呼救', name:'家属未接听', triggers:['电话没人接','家人没接'], dir:'转下一位紧急联系人；都没接上请身边人帮忙', order:3, status:'on',
+   body:'家人的手机收到了通话请求，但暂时没有接听。我先帮您联系下一位紧急联系人；要是几位都没接上，身边有人的话先请人家帮个忙，咱们待会儿再试。'},
+  {code:'SC004', group:'聊天问答', name:'知识问答未收录', triggers:['提问','问答'], dir:'引导听成语故事或学家常菜', order:1, status:'on',
+   body:'这个问题我肚子里还真没装着，不敢随便回答，怕说错了耽误您。要不我给您讲个成语故事，或者教您做道家常菜？'},
+  {code:'SC005', group:'聊天问答', name:'没听清', triggers:['再说一遍','听不清'], dir:'引导靠近、正常音量重说', order:2, status:'on',
+   body:'刚才周围有点吵，我没太听清。您往前凑一点，离我半步到一步远，平时说话的音量再说一遍，我慢慢听。'},
+  {code:'SC006', group:'听书看戏', name:'笑话无匹配', triggers:['讲个笑话','来个笑话'], dir:'换一条本地存好的笑话', order:1, status:'on',
+   body:'哈哈，这个笑话我这儿还真没存着，我也不能瞎编一条糊弄您。您说“讲个笑话”，我给您换一条存好的。'},
+  {code:'SC007', group:'听书看戏', name:'故事无匹配', triggers:['讲个故事','来段故事'], dir:'换下一篇本地故事', order:2, status:'off',
+   body:'这篇故事我这儿暂时没有。您说“讲个故事”，我接着给您换下一篇。'},
+  {code:'SC008', group:'做饭生活', name:'菜谱未命中', triggers:['教做菜','菜谱名'], dir:'推荐不超过 3 道真实相似菜，说清理由', order:1, status:'on',
+   body:'这道菜我翻了翻，还真没找到做法。跟它做法差不多的有这么几道：第一道是××，第二道是××，第三道是××。您想学哪一道，说个“第一个”，我一步步教您。'},
+  {code:'SC009', group:'做饭生活', name:'菜谱无相似项', triggers:['同上且无相似'], dir:'给应季家常菜方向，让老人选', order:2, status:'on',
+   body:'跟它相近的菜我这儿都没找到。这会儿应季的有冬瓜、萝卜这类家常菜，您想听一道清淡的素菜，还是一道炖汤？'},
+  {code:'SC010', group:'提醒关怀', name:'提醒要素不全', triggers:['提醒','定闹钟'], dir:'引导复述事项和时间，给示例句', order:1, status:'on',
+   body:'这个提醒我暂时没设好，可能是时间或者事儿没说清楚。您再说一遍要提醒做什么、几点提醒，比如“明天早上八点提醒吃药”。'},
+  {code:'SC011', group:'监控健康', name:'监控不可用', triggers:['看监控','看画面'], dir:'检查电源网络，引导家人在 App 刷新', order:1, status:'on',
+   body:'您别急，这会儿画面暂时调不出来，可能是机器人掉线了。您先看看电源和家里网络好不好；也可以让家人在手机的实时监控里刷新一下。'},
+  {code:'SC012', group:'监控健康', name:'体征暂无数据', triggers:['血压','血氧','心率'], dir:'先测量一次，再在 App 同步数据', order:2, status:'on',
+   body:'这会儿还没查到您的体征数据，可能是还没测过。您先用设备测一次，再让家人在 App 的健康监测里点一下数据同步。'},
+  {code:'SC013', group:'设备网络', name:'唤醒无回应', triggers:['喊唤醒词无应答'], dir:'检查音量和收音孔，再喊一次', order:1, status:'on',
+   body:'我刚才没反应过来，您别着急。您看看声音是不是太小、收音孔有没有被挡住，您再喊我一次试试。'},
+  {code:'SC014', group:'设备网络', name:'断网', triggers:['断网','没网'], dir:'检查路由器；说明本地内容仍可用', order:2, status:'on',
+   body:'这会儿网断了，要联网的功能暂时用不了。您看看路由器好不好；笑话、故事这些我本机存着，还能先听。'},
+  {code:'SC015', group:'账号绑定', name:'平板改联系人资料', triggers:['在平板改姓名号码'], dir:'引导去手机 App 紧急联系人编辑', order:1, status:'on',
+   body:'联系人的姓名和号码得在手机 App 里改，平板上只能看。您打开 App 的紧急联系人，点开这位家人就能编辑。'},
+  {code:'GEN000', group:'通用兜底', name:'通用兜底', triggers:['未命中任何场景'], dir:'换说法，或引导到聊天、听书、做菜等可用方向', order:0, status:'on', gen:true,
+   body:'这句话我这会儿还没太弄明白，您换个说法再说一遍；要是想聊天、听故事或者学做菜，我都能陪您。'}
+];
+
+/* ===== 渲染 ===== */
+const $ = id => document.getElementById(id);
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function statusTag(r){return r.gen?'<span class="tag tag-purple">通用兜底</span>':(r.status==='on'?'<span class="tag tag-green"><span class="dot ok"></span>上架</span>':'<span class="tag tag-gray"><span class="dot warn"></span>下架</span>')}
+function renderRows(){
+  const g=$('fGroup').value, st=$('fStatus').value, kw=$('fKw').value.trim();
+  const rows=DATA.filter(r=>{
+    if(g && r.group!==g) return false;
+    if(st==='gen' && !r.gen) return false;
+    if(st==='on' && (r.gen || r.status!=='on')) return false;
+    if(st==='off' && r.status!=='off') return false;
+    if(kw && !(r.name.includes(kw)||r.body.includes(kw)||r.triggers.join(' ').includes(kw))) return false;
+    return true;
+  });
+  $('rowBody').innerHTML=rows.map(r=>`
+    <tr>
+      <td class="num">${esc(r.code)}</td>
+      <td><span class="tag tag-blue">${esc(r.group)}</span></td>
+      <td><b>${esc(r.name)}</b></td>
+      <td class="tags-cell">${r.triggers.map(t=>`<span class="tag tag-gray">${esc(t)}</span>`).join('')}</td>
+      <td class="desc" title="${esc(r.body)}">${esc(r.body)}</td>
+      <td class="muted" style="max-width:180px">${esc(r.dir)}</td>
+      <td class="num">${r.order}</td>
+      <td>${statusTag(r)}</td>
+      <td>
+        <button class="btn-text" data-pv="${r.code}">预览</button>
+        <button class="btn-text" data-edit="${r.code}">编辑</button>
+        <button class="btn-text ${r.status==='on'?'warn':'success'}" data-toggle="${r.code}">${r.status==='on'?'下架':'上架'}</button>
+        <button class="btn-text" data-record="${r.code}">记录</button>
+      </td>
+    </tr>`).join('') || '<tr><td colspan="9" style="text-align:center;color:var(--text3);padding:30px">无匹配话术</td></tr>';
+  $('pagerTotal').textContent='共 '+rows.length+' 条';
+}
+function renderBan(){
+  $('banGrid').innerHTML=BANNED.map(b=>`<div class="ban-item"><div class="b-t"><span class="tag tag-red">${esc(b.cat)}</span>${b.sys?'<span class="tag tag-gray">系统</span>':''}</div><div class="b-w">${b.words.map(w=>`<code>${esc(w)}</code>`).join('')}</div></div>`).join('');
+}
+let banDraft=[];
+function openBan(){
+  banDraft=BANNED.map(b=>({...b,words:b.words.slice(),sys:!!b.sys}));
+  renderBanEditor();openMask('banDialog');
+}
+function renderBanEditor(){
+  $('banEditor').innerHTML=banDraft.map((b,bi)=>`
+    <div class="ban-edit-row">
+      <div class="ban-edit-head">
+        <input class="input ban-cat" data-bi="${bi}" value="${esc(b.cat)}" ${b.sys?'readonly':''}>
+        ${b.sys?'<span class="tag tag-gray">系统类别 · 不可改</span>':`<button class="btn-text danger" data-delcat="${bi}">删除类别</button>`}
+      </div>
+      <div class="multi">
+        ${b.words.map((w,wi)=>`<span class="chip">${esc(w)}<span class="x" data-delw="${bi}:${wi}">×</span></span>`).join('')}
+        <input class="ban-word-input" data-bi="${bi}" ${b.sys?'readonly disabled':''} placeholder="${b.sys?'系统强制拦截，不可编辑':'输入禁用词，回车添加'}">
+      </div>
+    </div>`).join('');
+}
+$('banAddCat').addEventListener('click',()=>{
+  banDraft.push({cat:'新类别',words:[],sys:false});renderBanEditor();
+  const inp=document.querySelector('#banEditor .ban-cat:last-of-type');if(inp)inp.focus();
+});
+$('banSave').addEventListener('click',()=>{
+  banDraft.forEach(b=>{b.cat=(b.cat||'').trim()||'未命名类别';b.words=b.words.map(w=>(w||'').trim()).filter(Boolean)});
+  BANNED=banDraft;
+  renderBan();closeMask(document.getElementById('banDialog'));toast('禁用词规则已保存（原型演示）');
+});
+document.addEventListener('keydown',e=>{
+  const wi=e.target.closest('.ban-word-input');
+  if(wi&&!wi.disabled&&e.key==='Enter'&&e.target.value.trim()){
+    const bi=+wi.dataset.bi;banDraft[bi].words.push(e.target.value.trim());renderBanEditor();
+    const next=document.querySelector(`.ban-word-input[data-bi="${bi}"]`);if(next)next.focus();
+  }
+});
+document.addEventListener('input',e=>{
+  const c=e.target.closest('.ban-cat');if(c&&!c.readonly)banDraft[+c.dataset.bi].cat=e.target.value;
+});
+GROUPS.forEach(g=>{const o=document.createElement('option');o.value=g;o.textContent=g;$('fGroup').appendChild(o)});
+GROUPS.forEach(g=>{const o=document.createElement('option');o.value=g;o.textContent=g;$('fGroup2').appendChild(o)});
+
+/* ===== 弹窗与交互 ===== */
+let editingCode=null, triggers=[];
+function openMask(id){$(id).classList.add('show')}
+function closeMask(el){el.closest('.mask').classList.remove('show')}
+
+function validateBody(body){
+  const hits=[];
+  BANNED.forEach(b=>{if(b.sys)return;b.words.forEach(w=>{if(body.includes(w))hits.push({cat:b.cat,word:w})})});
+  return hits;
+}
+function openEdit(code){
+  editingCode=code||null;
+  const r=code?DATA.find(x=>x.code===code):null;
+  $('editTitle').textContent=r?'编辑话术':'新增话术';
+  $('fCode').value=r?r.code:'（保存后由系统生成编码）';
+  $('fCode').classList.toggle('readonly',!r);
+  const g2=$('fGroup2');
+  g2.value=r?r.group:'';
+  g2.disabled=!!r;
+  g2.classList.toggle('readonly',!!r);
+  $('fName').value=r?r.name:'';
+  $('fBody').value=r?r.body:'';
+  $('fDir').value=r?r.dir:'';
+  $('fOrder').value=r?r.order:1;
+  triggers=r?r.triggers.slice():[];
+  renderTriggers();
+  updateCnt();
+  $('banAlert').classList.remove('show');
+  openMask('editDialog');
+}
+function renderTriggers(){
+  const box=$('fTriggers');box.querySelectorAll('.chip').forEach(c=>c.remove());
+  triggers.forEach((t,i)=>{const c=document.createElement('span');c.className='chip';c.innerHTML=`<span>${esc(t)}</span><span class="x" data-del="${i}">×</span>`;box.insertBefore(c,$('triggerInput'))});
+}
+function updateCnt(){const n=$('fBody').value.length;$('fCnt').textContent='已写 '+n+' 字';$('fCnt').classList.toggle('warn',n>160)}
+
+$('fBody').addEventListener('input',updateCnt);
+$('triggerInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.value.trim()){triggers.push(e.target.value.trim());e.target.value='';renderTriggers()}});
+document.addEventListener('click',e=>{
+  const del=e.target.closest('[data-del]');
+  if(del){triggers.splice(+del.dataset.del,1);renderTriggers();return}
+  if(e.target.closest('[data-close]')){closeMask(e.target);return}
+  if(e.target.closest('[data-ban-open]')){openBan();return}
+  const dw=e.target.closest('[data-delw]');
+  if(dw){const [bi,wi]=dw.dataset.delw.split(':').map(Number);banDraft[bi].words.splice(wi,1);renderBanEditor();return}
+  const dc=e.target.closest('[data-delcat]');
+  if(dc){banDraft.splice(+dc.dataset.delcat,1);renderBanEditor();return}
+  const pv=e.target.closest('[data-pv]');
+  if(pv){openPreview(pv.dataset.pv);return}
+  const ed=e.target.closest('[data-edit]');
+  if(ed){openEdit(ed.dataset.edit==='new'?null:ed.dataset.edit);return}
+  const tg=e.target.closest('[data-toggle]');
+  if(tg){const r=DATA.find(x=>x.code===tg.dataset.toggle);r.status=r.status==='on'?'off':'on';renderRows();toast(r.status==='on'?'已上架，机器人将使用这条话术':'已下架，该场景回落通用兜底');return}
+  const rc=e.target.closest('[data-record]');
+  if(rc){openRecord(rc.dataset.record);return}
+  const dm=e.target.closest('[data-demo]');
+  if(dm){e.preventDefault();toast('原型演示：该操作在真实后台中执行对应操作');return}
+});
+document.querySelectorAll('.mask').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('show')}));
+
+$('editSave').addEventListener('click',()=>{
+  const body=$('fBody').value.trim();
+  const hits=validateBody(body);
+  if(hits.length){
+    $('banAlert').classList.add('show');
+    $('banAlertWords').innerHTML=hits.map(h=>`<span>类别「${esc(h.cat)}」：<code>${esc(h.word)}</code></span>`).join('');
+    return;
+  }
+  if(!$('fName').value.trim()||!body||!$('fDir').value.trim()){toast('场景名称、话术正文、替代方向为必填');return}
+  if(editingCode){
+    const r=DATA.find(x=>x.code===editingCode);
+    r.name=$('fName').value.trim();r.body=body;r.dir=$('fDir').value.trim();r.order=+$('fOrder').value;r.triggers=triggers.slice();
+  } else {
+    DATA.push({code:'SC'+String(DATA.filter(x=>x.code.startsWith('SC')).length+1).padStart(3,'0'),group:$('fGroup2').value||'聊天问答',name:$('fName').value.trim(),triggers:triggers.slice(),body,dir:$('fDir').value.trim(),order:+$('fOrder').value,status:'on'});
+  }
+  closeMask(document.getElementById('editDialog'));renderRows();toast('保存成功（原型演示），上架后免发版生效');
+});
+
+function openPreview(code){
+  const r=DATA.find(x=>x.code===code);if(!r)return;
+  $('pvBody').textContent=r.body;
+  $('pvSrc').textContent='场景：'+r.group+' / '+r.name+' · 触发说法：'+r.triggers.join('、');
+  $('pvMeta').innerHTML=`
+    <div><span class="k">编码</span><span class="v">${esc(r.code)}</span></div>
+    <div><span class="k">状态</span><span class="v">${r.gen?'通用兜底':(r.status==='on'?'上架':'下架')}</span></div>
+    <div><span class="k">替代方向</span><span class="v">${esc(r.dir)}</span></div>
+    <div><span class="k">排序</span><span class="v">${r.order}</span></div>`;
+  openMask('previewDialog');
+}
+function openRecord(code){
+  const r=DATA.find(x=>x.code===code);if(!r)return;
+  $('recordCode').textContent=code+' · '+r.name;
+  $('recordBody').innerHTML=`
+    <tr><td class="muted">2026-12-08 10:22</td><td>张峰田</td><td>新增上架</td><td class="muted">— → ${esc(r.body.slice(0,24))}…</td></tr>
+    <tr><td class="muted">2026-12-07 16:40</td><td>张峰田</td><td>修改话术</td><td class="muted">调整引导说法 → 现版本</td></tr>
+    <tr><td class="muted">2026-12-06 09:15</td><td>运营-李</td><td>下架 → 上架</td><td class="muted">回落通用兜底 → 上架生效</td></tr>`;
+  openMask('recordDialog');
+}
+$('fSearch').addEventListener('click',renderRows);
+$('fReset').addEventListener('click',()=>{$('fGroup').value='';$('fStatus').value='';$('fKw').value='';renderRows()});
+
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),1800)}
+renderBan();renderRows();
+</script>
+<!-- archive script injected -->
+
+<script>
+(function(){
+  var btn=document.getElementById('archiveBtn');
+  var menu=document.getElementById('archiveMenu');
+  if(!btn||!menu) return;
+  btn.addEventListener('click',function(e){
+    e.stopPropagation();
+    menu.classList.toggle('show');
+  });
+  menu.addEventListener('click',function(e){ e.stopPropagation(); });
+  document.addEventListener('click',function(){ menu.classList.remove('show'); });
+  menu.querySelectorAll('.archive-item').forEach(function(item){
+    item.addEventListener('click',function(){
+      var href=item.getAttribute('data-href');
+      if(href){ window.location.href=href; return; }
+      menu.classList.remove('show');
+    });
+  });
+})();
+</script>
+
+</body>
+</html>
+
+
+
+
+
