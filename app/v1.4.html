@@ -23,7 +23,7 @@ page=n;app.innerHTML='<img alt="智慧林 App 模拟界面" src="'+pics[n]+'"><d
 function b(l,t,w,h,label,k,r=0){
 let el=document.createElement('button');el.title=label;el.setAttribute('aria-label',label);el.style.cssText='left:'+l/2+'%;top:'+t/4.32+'%;width:'+w/2+'%;height:'+h/4.32+'%'
 el.onclick=()=>typeof k==='function'?k():go(k,r);app.append(el);return el}
-function toggle(t,init=true){let key=n+'-'+t;state[key]??=init;let el=b(160,t-6,23,13,'切换开关',()=>{state[key]=!state[key];paint()});function paint(){el.className='toggle'+(state[key]?'':' off');el.setAttribute('aria-pressed',state[key])}paint()}
+function toggle(t,init=true){let key=([90,91,92].includes(n)?Care.scopeId()+'-':'')+n+'-'+t;state[key]??=init;let el=b(160,t-6,23,13,'切换开关',()=>{state[key]=!state[key];paint()});function paint(){el.className='toggle'+(state[key]?'':' off');el.setAttribute('aria-pressed',state[key])}paint()}
 if([10,11,77,83].includes(n)){[10,77,83].forEach((k,i)=>b(i*66,383,66,40,['首页','消息','我的'][i],k,2))}
 else b(0,18,32,34,'返回',back)
 if(n===10||n===11){
