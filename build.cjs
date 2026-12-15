@@ -6,7 +6,7 @@ if(new Set(versions.map(v=>v.id)).size!==versions.length) throw Error('重复版
 for(const product of ['app','tablet']){
  const data={product,versions,pics:JSON.parse(read(product+'/pictures.json')),screens:{}}
  for(const v of versions){
-  const html=read(product+'/v'+v.id+'.html')
+  const html=read(product+'/v'+v.id+'.html').replace('<!--CARE14-->',()=>read('care-v1.4.html'))
   if(!html.includes('ASSETS')||!v[product]?.length)throw Error('检查模板和版本说明')
   data.screens[v.id]=html
  }

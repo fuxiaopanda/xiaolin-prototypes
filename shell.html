@@ -53,5 +53,13 @@ $('#share').onclick=async function(){
 }
 window.onhashchange=render
 window.onkeydown=e=>{if(e.key==='Escape')dismiss()}
-render()
+if(location.port==='8788'&&location.search==='?careRelay=1'&&parent!==window){
+ const origin='http://'+location.hostname+':8789',key='xiaolin-v14-demo-2'
+ function send(){parent.postMessage(localStorage.getItem(key),origin)}
+ window.addEventListener('storage',e=>{if(e.key===key)send()})
+ window.addEventListener('message',e=>{
+ if(e.origin===origin&&e.source===parent&&typeof e.data==='string')localStorage.setItem(key,e.data)
+ })
+ send()
+}else render()
 </script></html>
