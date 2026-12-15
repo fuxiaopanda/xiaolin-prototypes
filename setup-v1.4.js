@@ -105,11 +105,14 @@ function faceStep(p){
  wizard(8,known?'刷脸登录':'录入人脸',()=>box(illustration('face')+info(p.name,known?'已有人脸信息，请正对屏幕完成验证。':'手机端尚未录入人脸。请面向屏幕，保持光线充足并露出完整面部。'))+
  wide(known?'模拟刷脸登录':'模拟录入并登录',()=>{
  if(p.dev!==D.setup?.id||!D.setup.online)return startSetup()
- p.face=true;D.pad=p.dev;D.login[p.dev]=p.id;D.setup.pid=p.id;save();finishSetup();say('登录成功 · '+p.name)
+ p.face=true;D.pad=p.dev;D.login[p.dev]=p.id;D.setup.pid=p.id;D.setup.completed=true;save();finishSetup();say('登录成功 · '+p.name)
  })+btn('模拟失败',()=>err('未识别到清晰人脸，请调整位置后重试。'),'wide'),tabletLogin)
 }
 window.addEventListener('load',()=>{if(pad&&hash==='#codes')return codes()
  if(!pad&&hash==='#resume'&&D.setup?.id===D.app&&admin())return enroll()
  if(!pad&&hash==='#download')return install()
  if(!pad&&requested)return D.demoInstalled?scanRobot():phoneStart()
- if(hash==='#login')startSetup()})
+ if(hash==='#login')return startSetup()
+ if(pad)return codes(!!D.setup?.completed)
+ phoneStart()
+})
