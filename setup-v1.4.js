@@ -16,7 +16,7 @@ function wizard(step,name,content,prev=finishSetup){
  setupPage=step
 }
 function diagram(prev=finishSetup){
- show('首次使用流程',()=>'<div style="overflow:auto;background:white;border-radius:3cqw"><div style="width:100%" id="flowchart">FLOW_SVG</div></div>'+flex(btn('放大 / 还原',()=>{let e=q('#flowchart');e.style.width=e.style.width==='100%'?'190%':'100%'})+btn('开始手机流程',()=>pad?jump('app'):phoneStart(),'primary')),prev)
+ show('首次使用流程',()=>'<div style="overflow:auto;background:white;border-radius:3cqw"><div style="width:100%" id="flowchart">FLOW_SVG</div></div>'+flex(btn('放大 / 还原',()=>{let e=q('#flowchart');e.style.width=e.style.width==='100%'?'190%':'100%'})+(pad?btn('返回',prev,'primary'):btn('开始手机流程',phoneStart,'primary'))),prev)
 }
 const hash=parent.location.hash
 const requested=Number(/^#bind-XL-2026-(\d{4,8})$/.exec(hash)?.[1])||0
@@ -43,8 +43,8 @@ function codes(fresh=false){
  }
  const card=k=>btn(label(k),()=>zoom(k)).replace('>'+label(k)+'</button>',' aria-label="'+label(k)+'"><strong>'+label(k)+'</strong>'+qr(k,id)+hint('点击放大')+'</button>')
  show('欢迎使用小林',()=>'<div class="qrLead"><strong>请先用手机完成绑定</strong>'+hint('先扫左侧下载码，再用 App 扫右侧绑定码')+'</div><div class="codes">'+card('app')+card('robot')+'</div><div class="readout">设备编号<b>'+code({id})+'</b></div>'+
- (ready?info('已添加被监护人',bound.name+' · 可以继续平板登录'):hint('等待手机端添加被监护人'))+
- wide(ready?'继续平板登录':bound?'继续添加被监护人':'在本机模拟手机扫码',()=>ready?startSetup():bound?parent.location.assign(demoUrl('app').replace('#login','#resume')):jump('app'))+
+ (ready?info('已添加被监护人',bound.name+' · 可以继续平板登录'):box(info(bound?'已绑定小林':'等待手机扫码绑定',bound?'请在手机 App 添加被监护人。':'完成绑定并添加被监护人后，平板将自动显示登录入口。')))+
+ (ready?wide('继续平板登录',startSetup):'')+
  (bound?btn('展示新设备双码',()=>codes(true),'wide'):'')+hint('二维码用于网页演示。同一浏览器内可同步绑定进度。')+btn('查看登录流程图',()=>diagram(()=>codes(fresh)),'wide subtle'))
  setupPage='qr'
 }
