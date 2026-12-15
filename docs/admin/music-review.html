@@ -163,7 +163,44 @@ table.el tr:hover td{background:#f5f7fa}
 <body>
 
 <div class="admin">
-    <aside class="sidebar">
+    <aside class="sidebar"><style>
+#xl-switch{--brand:#1a75fa;display:inline-flex;align-items:center;flex:none;box-sizing:border-box;width:204px;padding:4px;gap:2px;border-radius:16px;background:#fff;border:1px solid #dfe7f4;box-shadow:0 4px 12px #457ac70d;font:500 14px/24px "Noto Sans SC","Microsoft YaHei",sans-serif;letter-spacing:0}
+#xl-switch a{box-sizing:border-box;display:grid;place-items:center;flex:1;height:36px;padding:0;margin:0;border:0;border-radius:12px;background:transparent;color:#1a3057;text-decoration:none;white-space:nowrap;font:inherit;transition:background-color .1s}
+#xl-switch a:hover{background:#eaf3ff}
+#xl-switch a[aria-current]{background:var(--brand);color:white;font-weight:700;cursor:default}
+#xl-switch a:focus-visible{outline:2px solid #0a2149;outline-offset:1px}
+#xl-switch[data-end="tablet"]{--brand:#2877f3}
+.sidebar #xl-switch{width:184px;position:sticky;top:8px;margin:8px;z-index:21}
+.bar #xl-switch{width:184px;margin-right:16px}
+#xl-switch:not([data-end="admin"]){position:fixed;left:4vw;top:16px;width:clamp(200px,17vw,258px);z-index:1}
+#xl-switch~#catalog{top:max(78px,9vh);max-height:calc(100dvh - max(78px,9vh) - 16px)}
+@media(max-width:1180px),(max-aspect-ratio:128/100){
+ #xl-switch:not([data-end="admin"]){width:clamp(158px,47vw,222px);left:8px;top:4px;border-radius:14px;padding:2px}
+ #xl-switch:not([data-end="admin"]) a{height:44px}
+ #xl-switch~#mobile{height:58px;justify-content:flex-end;gap:8px;padding:0 8px}
+ #xl-switch~#mobile button{padding:0 5px;min-height:44px}
+ #xl-switch~iframe{height:calc(100% - 58px)}
+ #xl-switch~#catalog.open{top:50%;max-height:84dvh}
+}
+@media(max-width:620px){#xl-switch~#mobile #badge{display:none}#xl-switch~#mobile button{font-size:13px}.bar:has(#xl-switch){height:auto;flex-wrap:wrap;gap:6px;padding:6px 8px}}
+@media(max-width:340px){#xl-switch~#mobile{gap:0}#xl-switch~#mobile button{padding:0 3px}}
+</style>
+<div id="xl-switch" role="navigation" aria-label="小林页面切换" data-end="admin">
+<a data-to="admin">后台</a><a data-to="tablet">平板</a><a data-to="app">安卓</a>
+</div>
+<script>
+(()=>{
+ const bar=document.getElementById('xl-switch'),ports={admin:'8787',tablet:'8789',app:'8788'}
+ const local=Object.values(ports).includes(location.port)
+ for(const link of bar.children){
+  const dest=link.dataset.to
+  if(dest===bar.dataset.end){link.setAttribute('aria-current','page');continue}
+  const url=new URL('../'+dest+'/',location.href)
+  if(local){url.port=ports[dest];url.pathname='/'}
+  link.href=url.href
+ }
+})()
+</script>
     <div class="logo"><span>AI看护系统</span></div>
     <ul class="menu">
       <li><a href="#" ><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg><span>数据面板</span></a></li>

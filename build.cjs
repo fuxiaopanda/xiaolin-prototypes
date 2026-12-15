@@ -1,6 +1,7 @@
 const fs=require('node:fs'),path=require('node:path')
 process.chdir(__dirname)
 const read=f=>fs.readFileSync(f,'utf8')
+const switchBar=product=>read('switch.html').replace('ENDPOINT',product)
 const versions=JSON.parse(read('versions.json'))
 if(new Set(versions.map(v=>v.id)).size!==versions.length) throw Error('重复版本号')
 for(const product of ['app','tablet']){
@@ -12,10 +13,16 @@ for(const product of ['app','tablet']){
  }
  const out=path.join('dist',product)
  fs.mkdirSync(out,{recursive:true})
- const html=read('shell.html').replace('DATA_HERE',()=>JSON.stringify(data).replaceAll('<','\\u003c'))
+ const html=read('shell.html').replace('<div id="mobile">',()=>switchBar(product)+'<div id="mobile">').replace('DATA_HERE',()=>JSON.stringify(data).replaceAll('<','\\u003c'))
  fs.writeFileSync(path.join(out,'index.html'),html)
 }
 fs.cpSync('admin','dist/admin',{recursive:true})
+for(const file of fs.readdirSync('admin').filter(name=>name.endsWith('.html'))){
+ const source=read('admin/'+file)
+ const anchor=file==='index.html'?'<div class="bar">':'<aside class="sidebar">'
+ if(!source.includes(anchor)) throw Error('缺少切换栏容器 '+file)
+ fs.writeFileSync('dist/admin/'+file,source.replace(anchor,()=>anchor+switchBar('admin')))
+}
 fs.copyFileSync("portal.html","dist/index.html")
 if(process.argv.includes("--pages")){
  fs.copyFileSync("login-flow.svg","docs/login-flow.svg")

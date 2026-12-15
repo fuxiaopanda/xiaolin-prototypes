@@ -23,7 +23,44 @@ iframe{height:calc(100% - 46px)}#mobile{display:flex;height:46px;justify-content
 #mobile button{color:#1667d2;padding:8px}aside{display:none}aside.open,#catalog.open{display:block;z-index:3;top:50%;left:50%;width:min(90vw,360px);transform:translate(-50%,-50%)}.close{display:block;font-size:20px}
 #veil.on{display:block;position:fixed;inset:0;background:#10284955;z-index:2}}
 </style>
-<div id="mobile"><button onclick="showSide('catalog')">版本目录</button><b id="badge"></b><button onclick="openReleaseNotes()">更新说明</button></div>
+<style>
+#xl-switch{--brand:#1a75fa;display:inline-flex;align-items:center;flex:none;box-sizing:border-box;width:204px;padding:4px;gap:2px;border-radius:16px;background:#fff;border:1px solid #dfe7f4;box-shadow:0 4px 12px #457ac70d;font:500 14px/24px "Noto Sans SC","Microsoft YaHei",sans-serif;letter-spacing:0}
+#xl-switch a{box-sizing:border-box;display:grid;place-items:center;flex:1;height:36px;padding:0;margin:0;border:0;border-radius:12px;background:transparent;color:#1a3057;text-decoration:none;white-space:nowrap;font:inherit;transition:background-color .1s}
+#xl-switch a:hover{background:#eaf3ff}
+#xl-switch a[aria-current]{background:var(--brand);color:white;font-weight:700;cursor:default}
+#xl-switch a:focus-visible{outline:2px solid #0a2149;outline-offset:1px}
+#xl-switch[data-end="tablet"]{--brand:#2877f3}
+.sidebar #xl-switch{width:184px;position:sticky;top:8px;margin:8px;z-index:21}
+.bar #xl-switch{width:184px;margin-right:16px}
+#xl-switch:not([data-end="admin"]){position:fixed;left:4vw;top:16px;width:clamp(200px,17vw,258px);z-index:1}
+#xl-switch~#catalog{top:max(78px,9vh);max-height:calc(100dvh - max(78px,9vh) - 16px)}
+@media(max-width:1180px),(max-aspect-ratio:128/100){
+ #xl-switch:not([data-end="admin"]){width:clamp(158px,47vw,222px);left:8px;top:4px;border-radius:14px;padding:2px}
+ #xl-switch:not([data-end="admin"]) a{height:44px}
+ #xl-switch~#mobile{height:58px;justify-content:flex-end;gap:8px;padding:0 8px}
+ #xl-switch~#mobile button{padding:0 5px;min-height:44px}
+ #xl-switch~iframe{height:calc(100% - 58px)}
+ #xl-switch~#catalog.open{top:50%;max-height:84dvh}
+}
+@media(max-width:620px){#xl-switch~#mobile #badge{display:none}#xl-switch~#mobile button{font-size:13px}.bar:has(#xl-switch){height:auto;flex-wrap:wrap;gap:6px;padding:6px 8px}}
+@media(max-width:340px){#xl-switch~#mobile{gap:0}#xl-switch~#mobile button{padding:0 3px}}
+</style>
+<div id="xl-switch" role="navigation" aria-label="小林页面切换" data-end="tablet">
+<a data-to="admin">后台</a><a data-to="tablet">平板</a><a data-to="app">安卓</a>
+</div>
+<script>
+(()=>{
+ const bar=document.getElementById('xl-switch'),ports={admin:'8787',tablet:'8789',app:'8788'}
+ const local=Object.values(ports).includes(location.port)
+ for(const link of bar.children){
+  const dest=link.dataset.to
+  if(dest===bar.dataset.end){link.setAttribute('aria-current','page');continue}
+  const url=new URL('../'+dest+'/',location.href)
+  if(local){url.port=ports[dest];url.pathname='/'}
+  link.href=url.href
+ }
+})()
+</script><div id="mobile"><button onclick="showSide('catalog')">版本目录</button><b id="badge"></b><button onclick="openReleaseNotes()">更新说明</button></div>
 <iframe title="交互模拟器"></iframe><div id="veil" onclick="dismiss()"></div>
 <aside id="catalog"><h2>版本目录<button class="close" aria-label="关闭目录" onclick="dismiss()">×</button></h2><nav></nav><small id="product"></small><button id="share">复制版本链接</button></aside>
 <aside id="notes"><h2>更新说明<button class="close" aria-label="关闭说明" onclick="dismiss()">×</button></h2><div id="details" aria-live="polite"></div></aside>
