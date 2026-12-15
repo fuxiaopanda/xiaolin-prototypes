@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>小林后台 · 做饭教程（含菜谱归一化）页面示例</title>
+<style>
+:root{
+  --primary:#409eff;--success:#67c23a;--warning:#e6a23c;--danger:#f56c6c;--info:#909399;
+  --text:#303133;--text2:#606266;--text3:#909399;--border:#dcdfe6;--border-light:#ebeef5;
+  --header-bg:#f5f7fa;--sidebar:#263445;--sidebar-sub:#1f2b38;--sidebar-logo:#18222e;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font:14px/1.5 "Helvetica Neue",Helvetica,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",Arial,sans-serif;color:var(--text);background:#f0f2f5;min-width:1180px}
+a{color:var(--primary);text-decoration:none}
+
+/* ===== 原型导航条 ===== */
+.proto-bar{position:sticky;top:0;z-index:50;height:48px;background:#111827;color:#fff;display:flex;align-items:center;gap:24px;padding:0 20px;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.proto-bar .proto-title{font-size:15px;font-weight:600;white-space:nowrap}
+.proto-bar .proto-title em{font-style:normal;color:#93c5fd;font-weight:400;font-size:12px;margin-left:8px}
+.proto-bar .proto-nav{display:flex;gap:6px;flex-wrap:nowrap}
+.proto-bar .proto-nav a{color:#cbd5e1;font-size:13px;padding:5px 12px;border-radius:4px;white-space:nowrap}
+.proto-bar .proto-nav a:hover{background:#1f2937;color:#fff}
+.proto-bar .proto-nav a.active{background:var(--primary);color:#fff}
+.proto-bar .proto-note{margin-left:auto;font-size:12px;color:#9ca3af;white-space:nowrap}
+
+/* ===== 后台壳 ===== */
+.admin{display:flex;align-items:stretch;min-height:100vh}
+.sidebar{width:200px;flex:0 0 200px;background:var(--sidebar);color:#bfcbd9;position:sticky;top:0;height:100vh;overflow-y:auto}
+.sidebar::-webkit-scrollbar{width:0}
+.logo{height:50px;background:var(--sidebar-logo);display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px;font-weight:600;letter-spacing:.5px}
+.menu{list-style:none;margin:0;padding:0}
+.menu>li>a{display:flex;align-items:center;gap:10px;height:46px;padding:0 20px;color:#bfcbd9;font-size:14px;text-decoration:none;cursor:pointer}
+.menu>li>a:hover{background:rgba(255,255,255,.04)}
+.menu>li>a.active{color:var(--primary);background:rgba(64,158,255,.08)}
+.menu svg{width:16px;height:16px;flex:0 0 16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.submenu{list-style:none;margin:0;padding:0;background:var(--sidebar-sub)}
+.submenu li a{display:flex;align-items:center;justify-content:space-between;height:42px;padding:0 20px 0 38px;color:#bfcbd9;font-size:14px;text-decoration:none}
+.submenu li a:hover{color:#fff}
+.submenu li a.active{color:var(--primary);background:rgba(64,158,255,.1)}
+.badge-new{font-size:10px;line-height:16px;padding:0 5px;border-radius:8px;background:var(--danger);color:#fff;margin-left:6px}
+
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{height:50px;background:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 20px;border-bottom:1px solid var(--border-light);position:sticky;top:0;z-index:20}
+.crumb{font-size:14px;color:var(--text3)}
+.crumb b{color:var(--text);font-weight:400}
+.crumb i{font-style:normal;margin:0 6px}
+.user{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text2)}
+.avatar{width:28px;height:28px;border-radius:50%;background:#e6f1ff;color:var(--primary);display:flex;align-items:center;justify-content:center;font-size:12px}
+.caret{font-size:10px;color:var(--text3)}
+
+.content{padding:16px 20px 40px}
+.view{display:none}
+.view.show{display:block}
+.card{background:#fff;border-radius:4px;padding:20px 20px 24px;box-shadow:0 1px 2px rgba(0,0,0,.03)}
+.card + .card{margin-top:16px}
+.card-title{font-size:15px;font-weight:600;margin:0 0 14px;display:flex;align-items:center;gap:8px}
+.card-title small{font-weight:400;color:var(--text3);font-size:12px}
+
+/* tabs */
+.tabs{display:flex;gap:30px;border-bottom:2px solid #e4e7ed;margin-bottom:18px;align-items:flex-end}
+.tabs a{padding:9px 2px;color:var(--text2);font-size:14px;border-bottom:2px solid transparent;margin-bottom:-2px;display:flex;align-items:center;gap:6px}
+.tabs a.active{color:var(--primary);border-bottom-color:var(--primary)}
+.tabs a .idx{font-size:11px;color:var(--text3)}
+.tabs a.active .idx{color:var(--primary)}
+.tabs .tabs-tag{margin-left:auto;font-size:12px;color:var(--text3);padding-bottom:10px}
+.tabs .tabs-tag b{color:var(--text2);font-weight:600}
+
+/* notice / stats */
+.notice{background:#f4f4f5;color:var(--text2);border-radius:4px;padding:9px 14px;display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:16px}
+.notice .ico{width:16px;height:16px;border-radius:50%;background:#909399;color:#fff;font-size:11px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 16px}
+.notice.warn{background:#fdf6ec;color:#b88230}
+.notice.warn .ico{background:#e6a23c}
+.notice .spacer{flex:1}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.stat{border:1px solid var(--border-light);border-radius:4px;padding:12px 16px;display:flex;flex-direction:column;gap:4px}
+.stat .k{font-size:12px;color:var(--text3)}
+.stat .v{font-size:22px;font-weight:600;color:var(--text)}
+.stat .v small{font-size:12px;font-weight:400;color:var(--text3);margin-left:4px}
+
+/* filter bar */
+.filter{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.filter .lbl{font-size:13px;color:var(--text2)}
+.filter .spacer{flex:1}
+.input{height:32px;border:1px solid var(--border);border-radius:4px;padding:0 10px;font-size:13px;width:210px;color:var(--text);background:#fff;outline:none}
+.input:focus{border-color:var(--primary)}
+.select{height:32px;border:1px solid var(--border);border-radius:4px;padding:0 26px 0 10px;font-size:13px;color:var(--text);background:#fff url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M0 0l5 6 5-6z' fill='%23c0c4cc'/></svg>") no-repeat right 8px center;appearance:none;outline:none;min-width:120px}
+.select:focus{border-color:var(--primary)}
+.filter .input.sm{width:200px}
+
+/* buttons */
+.btn{height:32px;padding:0 15px;border-radius:4px;border:1px solid var(--border);background:#fff;cursor:pointer;font-size:13px;color:var(--text2);font-family:inherit;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.btn:hover{color:var(--primary);border-color:#c6e2ff;background:#ecf5ff}
+.btn-primary{background:var(--primary);border-color:var(--primary);color:#fff}
+.btn-primary:hover{background:#66b1ff;border-color:#66b1ff;color:#fff}
+.btn-success{background:var(--success);border-color:var(--success);color:#fff}
+.btn-success:hover{background:#85ce61;border-color:#85ce61;color:#fff}
+.btn-sm{height:28px;padding:0 10px;font-size:12px}
+.btn-text{border:none;background:none;padding:0;height:auto;color:var(--primary);cursor:pointer;font-size:13px;font-family:inherit}
+.btn-text:hover{text-decoration:underline}
+.btn-text.warn{color:var(--warning)}
+.btn-text.danger{color:var(--danger)}
+.btn-text + .btn-text{margin-left:12px}
+
+/* table */
+.table-wrap{overflow-x:auto}
+table.el{width:100%;border-collapse:collapse;font-size:13px}
+table.el th{background:var(--header-bg);color:var(--text2);font-weight:600;text-align:left;padding:10px 12px;border-bottom:1px solid var(--border-light);white-space:nowrap}
+table.el td{padding:10px 12px;border-bottom:1px solid var(--border-light);color:var(--text);vertical-align:middle}
+table.el tr:hover td{background:#f5f7fa}
+table.el td.num{color:var(--text3)}
+table.el .muted{color:var(--text3)}
+table.el .desc{max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text3)}
+.title-cell{display:flex;align-items:center;gap:10px}
+.cover{width:44px;height:44px;border-radius:3px;flex:0 0 44px;display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff;background:linear-gradient(135deg,#f6d365,#fda085)}
+.cover.b{background:linear-gradient(135deg,#a1c4fd,#c2e9fb)}
+.cover.c{background:linear-gradient(135deg,#d4fc79,#96e6a1)}
+.cover.d{background:linear-gradient(135deg,#fbc2eb,#a6c1ee)}
+.cell-sub{font-size:12px;color:var(--text3);margin-top:2px}
+.tags-cell{white-space:nowrap}
+.sep{color:#c0c4cc;margin:0 4px}
+.pager{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin-top:14px;font-size:13px;color:var(--text2)}
+.pager .pg{min-width:28px;height:28px;border-radius:3px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--border);background:#fff;cursor:pointer;padding:0 6px}
+.pager .pg.active{color:var(--primary);border-color:var(--primary)}
+.pager .total{margin-right:auto}
+
+/* tags */
+.tag{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:3px;font-size:12px;border:1px solid transparent;white-space:nowrap;line-height:1}
+.tag + .tag{margin-left:4px}
+.tag-blue{color:var(--primary);background:#ecf5ff;border-color:#d9ecff}
+.tag-green{color:var(--success);background:#f0f9eb;border-color:#e1f3d8}
+.tag-orange{color:var(--warning);background:#fdf6ec;border-color:#faecd8}
+.tag-red{color:var(--danger);background:#fef0f0;border-color:#fde2e2}
+.tag-gray{color:var(--info);background:#f4f4f5;border-color:#e9e9eb}
+.tag-purple{color:#8b5cf6;background:#f3efff;border-color:#e5dbff}
+.dot{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.dot.ok{background:var(--success)}.dot.warn{background:var(--warning)}
+
+/* switch */
+.switch{width:36px;height:20px;border-radius:10px;background:#dcdfe6;position:relative;cursor:pointer;display:inline-block;vertical-align:middle;flex:0 0 36px}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .15s}
+.switch.on{background:var(--primary)}
+.switch.on::after{transform:translateX(16px)}
+.switch.locked{opacity:.7;cursor:not-allowed}
+
+/* rules */
+.rule-item{display:flex;align-items:center;gap:14px;padding:12px 14px;border:1px solid var(--border-light);border-radius:4px;margin-bottom:8px;background:#fff}
+.rule-item .drag{color:#c0c4cc;font-size:16px;letter-spacing:1px;cursor:grab}
+.rule-item .ord{width:22px;height:22px;border-radius:50%;background:#ecf5ff;color:var(--primary);font-size:12px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 22px}
+.rule-item .name{font-weight:600;min-width:92px}
+.rule-item .desc{font-size:12px;color:var(--text3);flex:1}
+.rule-item .ctrl{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text2)}
+.rule-item .ctrl .input.mini{width:56px;height:28px;text-align:center;padding:0}
+.rule-item.off{opacity:.6}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.field .lbl{font-size:13px;color:var(--text2)}
+.field .hint{font-size:12px;color:var(--text3)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:14px;background:#f0f2f5;color:var(--text2);font-size:13px}
+.chip .x{color:var(--text3);cursor:pointer;font-size:12px}
+.chip.add{background:#fff;border:1px dashed var(--border);color:var(--text3);cursor:pointer}
+.radio-row{display:flex;gap:18px;font-size:13px;color:var(--text2);align-items:center;height:32px}
+.radio-row label{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+
+/* trial */
+.trial-top{display:flex;gap:10px;align-items:center;margin-bottom:10px}
+.trial-top .input{flex:1;width:auto}
+.ex-chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px;font-size:12px;color:var(--text3);align-items:center}
+.ex-chips .c{padding:4px 10px;border-radius:4px;border:1px solid var(--border);color:var(--text2);cursor:pointer;font-size:13px;background:#fff}
+.ex-chips .c:hover{border-color:var(--primary);color:var(--primary)}
+.steps{list-style:none;margin:0;padding:0}
+.steps li{display:flex;gap:10px;padding:8px 0;border-bottom:1px dashed var(--border-light)}
+.steps li:last-child{border-bottom:none}
+.steps .s-ico{width:20px;height:20px;border-radius:50%;flex:0 0 20px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;background:#f4f4f5;color:var(--text3);margin-top:2px}
+.steps li.ok .s-ico{background:#f0f9eb;color:var(--success)}
+.steps li.miss .s-ico{background:#fef0f0;color:var(--danger)}
+.steps .s-t{font-size:13px;font-weight:600}
+.steps .s-d{font-size:12px;color:var(--text3);margin-top:2px}
+.rec-list{display:flex;flex-direction:column;gap:8px}
+.rec{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--border-light);border-radius:4px;background:#fafbfc}
+.rec .n{width:20px;height:20px;border-radius:4px;background:#ecf5ff;color:var(--primary);font-size:12px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 20px}
+.rec .nm{font-weight:600}
+.rec .rs{font-size:12px;color:var(--text3)}
+.rec .rs em{font-style:normal;color:var(--warning)}
+.speech{display:flex;gap:12px;background:#f6fbff;border:1px solid #d9ecff;border-radius:6px;padding:14px 16px;margin-top:4px}
+.speech .sp-ico{width:30px;height:30px;border-radius:50%;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;flex:0 0 30px;font-size:14px}
+.speech .sp-txt{font-size:15px;line-height:1.8;color:var(--text)}
+.speech .sp-src{font-size:12px;color:var(--text3);margin-top:6px}
+.vars{display:grid;grid-template-columns:repeat(2,1fr);gap:6px 16px;font-size:12px}
+.vars div{display:flex;justify-content:space-between;gap:12px;padding:5px 8px;background:#f7f8fa;border-radius:3px}
+.vars code{font-family:Menlo,Consolas,monospace;color:var(--primary)}
+.vars span{color:var(--text2);text-align:right}
+.used-list{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.used-list a{font-size:12px;padding:3px 8px;border:1px solid #d9ecff;border-radius:3px;background:#ecf5ff}
+
+/* legend */
+.legend{margin-top:16px;border-top:1px dashed var(--border-light);padding-top:12px}
+.legend h4{margin:0 0 8px;font-size:13px;color:var(--text2)}
+.legend ol{margin:0;padding-left:20px;font-size:12px;color:var(--text3);line-height:1.9}
+.anno{display:inline-flex;width:16px;height:16px;border-radius:50%;background:var(--primary);color:#fff;font-size:11px;align-items:center;justify-content:center;vertical-align:middle;margin-left:5px;font-weight:600}
+
+/* modal */
+.mask{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:100;align-items:flex-start;justify-content:center;padding-top:6vh}
+.mask.show{display:flex}
+.dialog{width:680px;background:#fff;border-radius:6px;box-shadow:0 12px 32px rgba(0,0,0,.25);overflow:hidden;max-height:88vh;display:flex;flex-direction:column}
+.dialog-h{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--border-light)}
+.dialog-h h3{margin:0;font-size:16px;font-weight:600;display:flex;align-items:center;gap:8px}
+.dialog-h .x{cursor:pointer;font-size:18px;color:var(--text3);line-height:1}
+.dialog-b{padding:20px 24px 8px;overflow-y:auto}
+.dialog-f{display:flex;justify-content:flex-end;gap:10px;padding:12px 20px 18px;border-top:1px solid var(--border-light);align-items:center}
+.dialog-f .note{margin-right:auto;font-size:12px;color:var(--text3)}
+.frow{display:grid;grid-template-columns:100px 1fr;align-items:flex-start;gap:0 10px;margin-bottom:16px}
+.frow .fl{font-size:13px;color:var(--text2);text-align:right;padding-top:7px;height:32px;line-height:22px}
+.frow .fl b{color:var(--danger);font-weight:400;margin-right:3px}
+.frow .fc{display:flex;flex-direction:column;gap:4px}
+.frow .fc .input,.frow .fc .select{width:100%}
+.frow textarea{width:100%;height:56px;border:1px solid var(--border);border-radius:4px;padding:6px 10px;font-size:13px;font-family:inherit;resize:vertical;outline:none}
+.frow textarea:focus{border-color:var(--primary)}
+.multi{min-height:32px;border:1px solid var(--border);border-radius:4px;padding:3px 6px;display:flex;flex-wrap:wrap;gap:4px;align-items:center;background:#fff}
+.multi .chip{height:22px;padding:0 7px;background:#f0f2f5;font-size:12px;border-radius:3px}
+.multi input{border:none;outline:none;font-size:13px;flex:1;min-width:80px;height:22px;font-family:inherit}
+.new-flag{font-size:10px;line-height:16px;padding:0 5px;border-radius:8px;background:var(--primary);color:#fff;margin-left:5px;vertical-align:middle}
+.old-flag{font-size:10px;line-height:16px;padding:0 5px;border-radius:8px;background:#f0f2f5;color:var(--text3);margin-left:5px;vertical-align:middle}
+.group-title{font-size:12px;color:var(--text3);margin:2px 0 10px;padding-top:6px;border-top:1px dashed var(--border-light);grid-column:1 / -1}
+
+.toast{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);background:rgba(0,0,0,.75);color:#fff;padding:9px 18px;border-radius:4px;font-size:13px;z-index:200;display:none}
+.toast.show{display:block}
+.mini-title{font-size:13px;font-weight:600;color:var(--text2);margin:0 0 10px;display:flex;align-items:center;justify-content:space-between}
+.hint-line{font-size:12px;color:var(--text3);margin-top:8px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:13px}
+.kv .k{color:var(--text3)}
+.kv .v{color:var(--text2)}
+
+.viewtabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px;padding:0}
+.viewtabs a{color:var(--text2);font-size:13px;padding:6px 12px;border-radius:4px;background:#fff;border:1px solid var(--border-light);text-decoration:none;white-space:nowrap}
+.viewtabs a:hover{color:var(--primary);border-color:#c6e2ff}
+.viewtabs a.active{color:#fff;background:var(--primary);border-color:var(--primary)}
+
+/* ===== 版本归档入口 ===== */
+.top-left{display:flex;align-items:center;gap:16px;min-width:0}
+.archive-box{position:relative;flex:0 0 auto}
+.archive-btn{height:32px;padding:0 10px;border:1px solid #dcdfe6;border-radius:4px;background:#fff;color:#606266;font-size:12px;font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.archive-btn:hover{color:#409eff;border-color:#c6e2ff;background:#ecf5ff}
+.archive-btn .archive-icon{font-size:13px;line-height:1}
+.archive-btn .caret{color:#c0c4cc;font-size:10px;margin-left:2px}
+.archive-menu{display:none;position:absolute;left:0;top:36px;width:248px;background:#fff;border:1px solid #ebeef5;border-radius:6px;box-shadow:0 10px 28px rgba(31,45,61,.16);padding:8px;z-index:300}
+.archive-menu.show{display:block}
+.archive-h{padding:6px 8px 8px;font-size:12px;color:#909399}
+.archive-item{width:100%;border:0;background:transparent;border-radius:4px;padding:8px 9px;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;font-family:inherit;text-align:left}
+.archive-item:hover{background:#f5f7fa}
+.archive-item.active{background:#ecf5ff}
+.archive-item b{font-size:13px;color:#303133;font-weight:600}
+.archive-item.active b{color:#409eff}
+.archive-item span{font-size:12px;color:#909399;white-space:nowrap}
+.archive-empty{margin-top:6px;padding:8px 9px;border-top:1px solid #f0f2f5;font-size:12px;line-height:1.6;color:#c0c4cc}
+
+/* sidebar badge nowrap */
+
+.menu>li>a,.submenu li a{white-space:nowrap}
+.menu .badge-new,.submenu .badge-new{flex:0 0 auto;margin-left:6px}
+.archive-icon svg{display:block}
+
+</style>
+</head>
+<body>
+
+<!-- ===== 后台壳 ===== -->
+<div class="admin">
+    <aside class="sidebar">
+    <div class="logo"><span>AI看护系统</span></div>
+    <ul class="menu">
+      <li><a href="#" ><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg><span>数据面板</span></a></li>
+      <li>
+        <a href="#"><svg viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="12" rx="2"/><circle cx="9" cy="13" r="1"/><circle cx="15" cy="13" r="1"/><path d="M12 7V3"/></svg><span>机器人管理</span><span style="margin-left:auto;font-size:10px">⌃</span></a>
+        <ul class="submenu">
+          <li><a href="#" data-demo><span>机器人配置</span></a></li>
+          <li><a href="device-manage.html"><span>设备管理</span><span class="badge-new">新</span></a></li>
+        </ul>
+      </li>
+      <li><a href="chat.html" ><svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4z"/></svg><span>聊天记录</span></a></li>
+      <li><a href="#" ><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1.5-4 4-5 7-5s5.5 1 7 5"/></svg><span>个人档案</span></a></li>
+      <li><a href="#" ><svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg><span>移动端账号管理</span></a></li>
+      <li><a href="#" ><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20c1-3.5 3.5-5 6-5s5 1.5 6 5"/><circle cx="17" cy="9" r="2.5"/><path d="M15 15c3 0 5 1.5 6 4.5"/></svg><span>紧急联系人管理</span></a></li>
+      <li><a href="#" ><svg viewBox="0 0 24 24"><path d="M12 3l9 17H3z"/><path d="M12 10v4M12 17v.5"/></svg><span>紧急求救记录</span></a></li>
+      <li><a href="alarm-record.html" ><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0112 0c0 5 2 6 2 7H4c0-1 2-2 2-7"/><path d="M10 19a2 2 0 004 0"/></svg><span>告警记录管理</span><span class="badge-new">新</span></a></li>
+      <li>
+        <a href="#" class="active"><svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4-9 4z"/><path d="M3 12l9 4 9-4"/><path d="M3 17l9 4 9-4"/></svg><span>内容运营</span><span style="margin-left:auto;font-size:10px">⌃</span></a>
+        <ul class="submenu">
+          <li><a href="#" data-demo><span>可信知识</span></a></li>
+          <li><a href="#" data-demo><span>新闻助手</span></a></li>
+          <li><a href="recipe-norm.html" class="active"><span>做饭教程</span><span class="badge-new">新</span></a></li>
+          <li><a href="#" data-demo><span>阿尔法音乐</span></a></li>
+          <li><a href="music-review.html"><span>音乐审核</span><span class="badge-new">新</span></a></li>
+          <li><a href="fallback.html"><span>兜底话术编辑</span><span class="badge-new">新</span></a></li>
+          <li><a href="#" data-demo><span>生活小妙招</span></a></li>
+          <li><a href="#" data-demo><span>关怀服务配置</span></a></li>
+          <li><a href="#" data-demo><span>机器人语种配置</span></a></li>
+        </ul>
+      </li>
+      <li><a href="#" ><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg><span>OTA APP升级</span></a></li>
+      <li><a href="#" ><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6v6H9z"/></svg><span>OTA RK升级</span></a></li>
+      <li><a href="#" ><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/></svg><span>屏显视频</span></a></li>
+    </ul>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="top-left">
+<div class="archive-box">
+  <button class="archive-btn" id="archiveBtn" type="button" title="切换历史归档版本">
+    <svg class="archive-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8"/><path d="M10 12h4"/></svg><span>归档：12月V1</span><span class="caret">▾</span>
+  </button>
+  <div class="archive-menu" id="archiveMenu">
+    <div class="archive-h">日期版本</div>
+    <button class="archive-item active" type="button" data-version="2026-12-v1">
+      <b>12月V1</b><span>当前版本</span>
+    </button>
+    <div class="archive-empty">后续修改生成新日期版本后，可在此切换。</div>
+  </div>
+</div>
+<div class="crumb"><span>内容运营</span><i>/</i><b>做饭教程</b></div></div>
+      <div class="user"><span class="avatar">小林</span><span>小林668</span><span class="caret">▾</span></div>
+    </header>
+
+    <div class="content">
+
+      <!-- 公共标签页（每个视图各一份，激活态不同） -->
+      <!-- ================= 视图：教程列表（原有页面） ================= -->
+      <section class="view show" id="view-list">
+        <div class="tabs">
+          <a href="#list" class="active"><span class="idx">①</span><span>教程列表</span></a>
+          <a href="#alias"><span class="idx">②</span><span>食材别名</span></a>
+          <a href="#mapping"><span class="idx">③</span><span>菜名别名</span></a>
+          <a href="#rules"><span class="idx">④</span><span>推荐规则</span></a>
+          <a href="#trial"><span class="idx">⑤</span><span>试算工具</span></a>
+          <span class="tabs-tag">菜谱归一化配置已并入本页，<b>不新增菜单</b></span>
+        </div>
+        <div class="notice"><span class="ico">i</span><span>原有字段与操作全部保留。列表新增一列「归一化标签」，它是口语菜名匹配和相似推荐的依据；当前 41 条教程中 22 条待补标。<span class="anno">1</span></span><span class="spacer"></span><a href="#" data-filter-pending>只看待补标 →</a></div>
+
+        <div class="card">
+          <div class="filter">
+            <span class="lbl">关键词</span><input class="input sm" placeholder="请输入做饭教程标题或描述">
+            <span class="lbl">主食材</span><select class="select" id="fIngredient"><option>全部</option><option>猪里脊</option><option>鸡肉</option><option>牛肉</option><option>米饭</option><option>鸡蛋</option><option>番茄</option><option>马铃薯</option></select>
+            <span class="lbl">菜系</span><select class="select"><option>全部</option><option>韩国料理</option><option>家常菜</option></select>
+            <span class="lbl">标签</span><select class="select" id="fTagState"><option>全部</option><option>已齐全</option><option>待补标</option></select>
+            <button class="btn btn-primary" data-demo>查询</button>
+            <button class="btn" data-demo>重置</button>
+            <span class="spacer"></span>
+            <button class="btn" data-demo>批量补标</button>
+            <button class="btn" data-demo>批量上传</button>
+            <button class="btn btn-success" data-demo-open="cookDialog">新增做饭教程</button>
+          </div>
+          <div class="table-wrap">
+            <table class="el">
+              <thead><tr><th>ID</th><th>封面</th><th>标题</th><th>分类</th><th>归一化标签 <span class="anno">2</span></th><th>描述</th><th>类型</th><th>时长</th><th>创建时间</th><th>状态</th><th>操作</th></tr></thead>
+              <tbody id="cookBody">
+                <tr data-tags="ok"><td class="num">C00098</td><td><span class="cover">猪排</span></td><td><b>芝士炸猪排</b><div class="cell-sub">韩国料理</div></td><td>韩国料理</td><td class="tags-cell"><span class="tag tag-blue">猪里脊</span><span class="tag tag-blue">芝士</span><span class="sep">·</span><span class="tag tag-purple">炸</span><span class="sep">·</span><span class="tag tag-gray">韩国料理</span></td><td class="desc" title="韩语原声教程 | table diary 식탁일기 | 전문점 퀄리티! 역대급 치즈 돈까스">韩语原声教程 | table diary 식탁일기 | 전문점 퀄리티! 역대급 치즈 돈까스</td><td>VIDEO</td><td>188秒</td><td class="muted">2026-11-25 15:55</td><td><span class="tag tag-blue">上架</span></td><td><button class="btn-text" data-demo>预览</button><button class="btn-text" data-demo-open="cookDialog">编辑</button><button class="btn-text warn" data-demo>下架</button></td></tr>
+                <tr data-tags="ok"><td class="num">C00097</td><td><span class="cover b">包饭</span></td><td><b>紫菜包饭</b><div class="cell-sub">韩国料理</div></td><td>韩国料理</td><td class="tags-cell"><span class="tag tag-blue">米饭</span><span class="tag tag-blue">鸡蛋</span><span class="tag tag-blue">紫菜</span><span class="sep">·</span><span class="tag tag-purple">拌</span><span class="sep">·</span><span class="tag tag-gray">韩国料理</span></td><td class="desc" title="韩语原声教程 | 딸을 위한 레시피 | 맛있게 김밥 만드는 2가지 방법만 기억하세요">韩语原声教程 | 딸을 위한 레시피 | 맛있게 김밥 만드는 2가지 방법만 기억하세요</td><td>VIDEO</td><td>529秒</td><td class="muted">2026-11-25 15:55</td><td><span class="tag tag-blue">上架</span></td><td><button class="btn-text" data-demo>预览</button><button class="btn-text" data-demo-open="cookDialog">编辑</button><button class="btn-text warn" data-demo>下架</button></td></tr>
+                <tr data-tags="ok"><td class="num">C00096</td><td><span class="cover c">烤肉</span></td><td><b>韩式烤肉</b><div class="cell-sub">韩国料理</div></td><td>韩国料理</td><td class="tags-cell"><span class="tag tag-blue">牛肉</span><span class="tag tag-blue">大葱</span><span class="sep">·</span><span class="tag tag-purple">烤</span><span class="sep">·</span><span class="tag tag-gray">韩国料理</span></td><td class="desc" title="韩语原声教程 | 백종원 | 초간단 재료로 명품 소불고기 만드는 황금 레시피">韩语原声教程 | 백종원 | 초간단 재료로 명품 소불고기 만드는 황금 레시피</td><td>VIDEO</td><td>698秒</td><td class="muted">2026-11-25 15:54</td><td><span class="tag tag-blue">上架</span></td><td><button class="btn-text" data-demo>预览</button><button class="btn-text" data-demo-open="cookDialog">编辑</button><button class="btn-text warn" data-demo>下架</button></td></tr>
+                <tr data-tags="ok"><td class="num">C00095</td><td><span class="cover d">炸鸡</span></td><td><b>韩式炸鸡</b><div class="cell-sub">韩国料理</div></td><td>韩国料理</td><td class="tags-cell"><span class="tag tag-blue">鸡肉</span><span class="tag tag-blue">年糕</span><span class="sep">·</span><span class="tag tag-purple">炸</span><span class="sep">·</span><span class="tag tag-gray">韩国料理</span></td><td class="desc" title="韩语原声教程 | 이연복 | [이연복] 감탄만 나오는 맛! 비밀 소스가 들어간 양념치킨 레시피">韩语原声教程 | 이연복 | [이연복] 감탄만 나오는 맛! 비밀 소스가 들어간 양념치킨 레시피</td><td>VIDEO</td><td>519秒</td><td class="muted">2026-11-25 15:54</td><td><span class="tag tag-blue">上架</span></td><td><button class="btn-text" data-demo>预览</button><button class="btn-text" data-demo-open="cookDialog">编辑</button><button class="btn-text warn" data-demo>下架</button></td></tr>
+                <tr data-tags="ok"><td class="num">C00094</td><td><span class="cover">炸酱面</span></td><td><b>韩式炸酱面</b><div class="cell-sub">韩国料理</div></td><td>韩国料理</td><td class="tags-cell"><span class="tag tag-blue">面条</span><span class="tag tag-blue">猪肉</span><span class="sep">·</span><span class="tag tag-purple">炒</span><span class="sep">·</span><span class="tag tag-gray">韩国料理</span></td><td class="desc" title="韩语原声教程 | 김대석 셰프TV | 전문점 뺨치는 짜장면 비밀레시피 공개합니다">韩语原声教程 | 김대석 셰프TV | 전문점 뺨치는 짜장면 비밀레시피 공개합니다</td><td>VIDEO</td><td>422秒</td><td class="muted">2026-11-25 15:53</td><td><span class="tag tag-blue">上架</span></td><td><button class="btn-text" data-demo>预览</button><button class="btn-text" data-demo-open="cookDialog">编辑</button><button class="btn-text warn" data-demo>下架</button></td></tr>
+                <tr data-tags="pending"><td class="num">C00093</td><td><span class="cover b">年糕</span></td><td><b>韩式炒年糕</b><div class="cell-sub">韩国料理</div></td><td>韩国料理</td><td class="tags-cell"><span class="tag tag-orange"><span class="dot warn"></span>待补标</span> <button class="btn-text" data-demo-open="cookDialog" style="font-size:12px">补标</button></td><td class="desc" title="韩语原声教程 | 쿠키키친 | 너무 간단한데 맛있어서 중독되는 초간단 떡볶이 레시피">韩语原声教程 | 쿠키키친 | 너무 간단한데 맛있어서 중독되는 초간단 떡볶이 레시피</td><td>VIDEO</td><td>227秒</td><td class="muted">2026-11-25 15:52</td><td><span class="tag tag-blue">上架</span></td><td><button class="btn-text" data-demo>预览</button><button class="btn-text" data-demo-open="cookDialog">编辑</button><button class="btn-text warn" data-demo>下架</button></td></tr>
+                <tr data-tags="pending"><td class="num">C00092</td><td><span class="cover c">泡菜</span></td><td><b>韩式泡菜</b><div class="cell-sub">韩国料理</div></td><td>韩国料理</td><td class="tags-cell"><span class="tag tag-orange"><span class="dot warn"></span>待补标</span> <button class="btn-text" data-demo-open="cookDialog" style="font-size:12px">补标</button></td><td class="desc" title="韩语原声教程 | 엄마의집밥 | 2포기 배추김치 담는법">韩语原声教程 | 엄마의집밥 | 2포기 배추김치 담는법</td><td>VIDEO</td><td>201秒</td><td class="muted">2026-11-25 15:52</td><td><span class="tag tag-blue">上架</span></td><td><button class="btn-text" data-demo>预览</button><button class="btn-text" data-demo-open="cookDialog">编辑</button><button class="btn-text warn" data-demo>下架</button></td></tr>
+                <tr data-tags="pending"><td class="num">C00091</td><td><span class="cover d">拌饭</span></td><td><b>韩式拌饭</b><div class="cell-sub">韩国料理</div></td><td>韩国料理</td><td class="tags-cell"><span class="tag tag-orange"><span class="dot warn"></span>待补标</span> <button class="btn-text" data-demo-open="cookDialog" style="font-size:12px">补标</button></td><td class="desc" title="韩语原声教程 | Mom's Taste | 비빔밥 10배 맛있게 만드는법">韩语原声教程 | Mom's Taste | 비빔밥 10배 맛있게 만드는법</td><td>VIDEO</td><td>482秒</td><td class="muted">2026-11-25 15:51</td><td><span class="tag tag-blue">上架</span></td><td><button class="btn-text" data-demo>预览</button><button class="btn-text" data-demo-open="cookDialog">编辑</button><button class="btn-text warn" data-demo>下架</button></td></tr>
+                <tr data-tags="pending"><td class="num">C00090</td><td><span class="cover">冷面</span></td><td><b>韩式冷面</b><div class="cell-sub">韩国料理</div></td><td>韩国料理</td><td class="tags-cell"><span class="tag tag-orange"><span class="dot warn"></span>待补标</span> <button class="btn-text" data-demo-open="cookDialog" style="font-size:12px">补标</button></td><td class="desc" title="韩语原声教程 | KBS | 집에서 평양냉면을? 이정현표 평양냉면 레시피">韩语原声教程 | KBS | 집에서 평양냉면을? 이정현표 평양냉면 레시피</td><td>VIDEO</td><td>494秒</td><td class="muted">2026-11-25 15:51</td><td><span class="tag tag-blue">上架</span></td><td><button class="btn-text" data-demo>预览</button><button class="btn-text" data-demo-open="cookDialog">编辑</button><button class="btn-text warn" data-demo>下架</button></td></tr>
+                <tr data-tags="pending"><td class="num">C00089</td><td><span class="cover b">烤肉</span></td><td><b>韩式BBQ烤肉</b><div class="cell-sub">韩国料理</div></td><td>韩国料理</td><td class="tags-cell"><span class="tag tag-orange"><span class="dot warn"></span>待补标</span> <button class="btn-text" data-demo-open="cookDialog" style="font-size:12px">补标</button></td><td class="desc" title="韩语原声教程 | 육식맨 | 완벽하게 삼겹살 굽는 법">韩语原声教程 | 육식맨 | 완벽하게 삼겹살 굽는 법</td><td>VIDEO</td><td>569秒</td><td class="muted">2026-11-25 15:50</td><td><span class="tag tag-blue">上架</span></td><td><button class="btn-text" data-demo>预览</button><button class="btn-text" data-demo-open="cookDialog">编辑</button><button class="btn-text warn" data-demo>下架</button></td></tr>
+                <tr data-tags="pending"><td class="num">C00088</td><td><span class="cover c">炖汤</span></td><td><b>雪浓汤</b><div class="cell-sub">韩国料理</div></td><td>韩国料理</td><td class="tags-cell"><span class="tag tag-orange"><span class="dot warn"></span>待补标</span> <button class="btn-text" data-demo-open="cookDialog" style="font-size:12px">补标</button></td><td class="desc" title="韩语原声教程 | 친절한 뚝딱이형 | 사골국 아무나 못 끓입니다">韩语原声教程 | 친절한 뚝딱이형 | 사골국 아무나 못 끓입니다</td><td>VIDEO</td><td>191秒</td><td class="muted">2026-11-25 15:49</td><td><span class="tag tag-blue">上架</span></td><td><button class="btn-text" data-demo>预览</button><button class="btn-text" data-demo-open="cookDialog">编辑</button><button class="btn-text warn" data-demo>下架</button></td></tr>
+                <tr data-tags="pending"><td class="num">C00087</td><td><span class="cover d">酱蟹</span></td><td><b>酱蟹</b><div class="cell-sub">韩国料理</div></td><td>韩国料理</td><td class="tags-cell"><span class="tag tag-orange"><span class="dot warn"></span>待补标</span> <button class="btn-text" data-demo-open="cookDialog" style="font-size:12px">补标</button></td><td class="desc" title="韩语原声教程 | 김대석 셰프TV | 간장게장 실패하지 않으려면 이 방법으로 해보세요">韩语原声教程 | 김대석 셰프TV | 간장게장 실패하지 않으려면 이 방법으로 해보세요</td><td>VIDEO</td><td>591秒</td><td class="muted">2026-11-25 15:49</td><td><span class="tag tag-blue">上架</span></td><td><button class="btn-text" data-demo>预览</button><button class="btn-text" data-demo-open="cookDialog">编辑</button><button class="btn-text warn" data-demo>下架</button></td></tr>
+                <tr data-tags="pending"><td class="num">C00086</td><td><span class="cover">猪肉</span></td><td><b>辣炒猪肉</b><div class="cell-sub">韩国料理</div></td><td>韩国料理</td><td class="tags-cell"><span class="tag tag-orange"><span class="dot warn"></span>待补标</span> <button class="btn-text" data-demo-open="cookDialog" style="font-size:12px">补标</button></td><td class="desc" title="韩语原声教程 | 이 남자의 cook | [제육볶음] 이 영상을 본다면 앞으로 당신의 대표요리는 제육볶음">韩语原声教程 | 이 남자의 cook | [제육볶음] 이 영상을 본다면 앞으로 당신의 대표요리는 제육볶음</td><td>VIDEO</td><td>256秒</td><td class="muted">2026-11-25 15:49</td><td><span class="tag tag-blue">上架</span></td><td><button class="btn-text" data-demo>预览</button><button class="btn-text" data-demo-open="cookDialog">编辑</button><button class="btn-text warn" data-demo>下架</button></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="pager"><span class="total" id="pagerTotal">共 41 条，其中 22 条待补标</span><span class="pg">‹</span><span class="pg active">1</span><span class="pg">2</span><span class="pg">3</span><span class="pg">4</span><span class="pg">›</span><span>前往</span><input class="input" style="width:50px;height:28px;text-align:center" value="1"><span>页</span></div>
+          <div class="hint-line"><span class="dot warn"></span>为不拉宽原有表格，三个标签合并在一列展示；筛选项仍按主食材、菜系、标签状态分别筛选。点「补标」打开的就是原来的编辑弹窗。<span class="anno">3</span></div>
+        </div>
+        <div class="legend">
+          <h4>本页说明（与原有做饭教程的结合点）</h4>
+          <ol>
+            <li>原有列（ID、封面、标题、分类、描述、类型、时长、创建时间、状态）和操作（预览、编辑、下架）一律不动，只新增「归一化标签」一列和三个筛选项。</li>
+            <li>标签来自编辑弹窗里新增的三个字段：主食材、烹饪方式、菜系；缺标的教程不进入相似推荐，但精确匹配不受影响。</li>
+            <li>「新增做饭教程」仍用原来的弹窗，只是在分类后面多出三个必填项（点右上按钮查看）。</li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- ================= 视图：食材别名 ================= -->
+      <section class="view" id="view-alias">
+        <div class="tabs">
+          <a href="#list"><span class="idx">①</span><span>教程列表</span></a>
+          <a href="#alias" class="active"><span class="idx">②</span><span>食材别名</span></a>
+          <a href="#mapping"><span class="idx">③</span><span>菜名别名</span></a>
+          <a href="#rules"><span class="idx">④</span><span>推荐规则</span></a>
+          <a href="#trial"><span class="idx">⑤</span><span>试算工具</span></a>
+          <span class="tabs-tag">标准食材 = 教程「主食材」字段的取值</span>
+        </div>
+        <div class="notice"><span class="ico">i</span><span>老人说的食材名和教程里用的标准名对不上时，在这里替换。一个标准食材可挂多个别名，一个别名只能属于一个标准食材；改动机器人端即时生效。<span class="anno">1</span></span></div>
+        <div class="card">
+          <div class="filter">
+            <span class="lbl">标准食材</span><input class="input sm" placeholder="如：番茄">
+            <span class="lbl">别名</span><input class="input sm" placeholder="如：西红柿">
+            <button class="btn btn-primary" data-demo>查询</button>
+            <button class="btn" data-demo>重置</button>
+            <span class="spacer"></span>
+            <button class="btn" data-demo>批量导入</button>
+            <button class="btn btn-primary" data-demo-open="aliasDialog">新增别名</button>
+          </div>
+          <div class="table-wrap">
+            <table class="el">
+              <thead><tr><th>ID</th><th>标准食材</th><th>别名（老人可能怎么说）</th><th>关联教程</th><th>更新时间</th><th>操作</th></tr></thead>
+              <tbody>
+                <tr><td class="num">Y0001</td><td><b>番茄</b></td><td><span class="tag tag-blue">西红柿</span><span class="tag tag-blue">洋柿子</span><span class="tag tag-blue">番柿</span></td><td><a href="#list" data-goto-ing="番茄">6 道</a></td><td class="muted">2026-12-04 10:12</td><td><button class="btn-text" data-demo-open="aliasDialog">编辑</button><button class="btn-text danger" data-demo>删除</button></td></tr>
+                <tr><td class="num">Y0002</td><td><b>马铃薯</b></td><td><span class="tag tag-blue">土豆</span><span class="tag tag-blue">洋芋</span><span class="tag tag-blue">薯仔</span></td><td><a href="#list" data-goto-ing="马铃薯">4 道</a></td><td class="muted">2026-12-04 10:12</td><td><button class="btn-text" data-demo-open="aliasDialog">编辑</button><button class="btn-text danger" data-demo>删除</button></td></tr>
+                <tr><td class="num">Y0003</td><td><b>鸡蛋</b></td><td><span class="tag tag-blue">蛋</span><span class="tag tag-blue">鸡子</span><span class="tag tag-blue">鸡蛋液</span></td><td><a href="#list" data-goto-ing="鸡蛋">9 道</a></td><td class="muted">2026-12-03 16:40</td><td><button class="btn-text" data-demo-open="aliasDialog">编辑</button><button class="btn-text danger" data-demo>删除</button></td></tr>
+                <tr><td class="num">Y0004</td><td><b>卷心菜</b></td><td><span class="tag tag-blue">包菜</span><span class="tag tag-blue">圆白菜</span><span class="tag tag-blue">洋白菜</span><span class="tag tag-blue">高丽菜</span></td><td><a href="#list" data-goto-ing="卷心菜">2 道</a></td><td class="muted">2026-12-03 16:40</td><td><button class="btn-text" data-demo-open="aliasDialog">编辑</button><button class="btn-text danger" data-demo>删除</button></td></tr>
+                <tr><td class="num">Y0005</td><td><b>猪里脊</b></td><td><span class="tag tag-blue">里脊肉</span><span class="tag tag-blue">瘦肉丝</span><span class="tag tag-red">牛肉</span></td><td><a href="#list" data-goto-ing="猪里脊">3 道</a></td><td class="muted">2026-12-03 16:38</td><td><button class="btn-text" data-demo-open="aliasDialog">编辑</button><button class="btn-text danger" data-demo>删除</button></td></tr>
+                <tr><td class="num">Y0006</td><td><b>鸡肉</b></td><td><span class="tag tag-blue">鸡</span><span class="tag tag-blue">鸡肉块</span><span class="tag tag-blue">鸡腿肉</span></td><td><a href="#list" data-goto-ing="鸡肉">2 道</a></td><td class="muted">2026-12-03 16:38</td><td><button class="btn-text" data-demo-open="aliasDialog">编辑</button><button class="btn-text danger" data-demo>删除</button></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="pager"><span class="total">共 128 条</span><span class="pg">‹</span><span class="pg active">1</span><span class="pg">2</span><span class="pg">3</span><span class="pg">›</span></div>
+          <div class="hint-line"><span class="dot warn"></span>别名“牛肉”同时挂在“猪里脊”和“牛腩”下，保存时会被阻断并提示“别名已属于：牛腩”。<span class="anno">2</span></div>
+        </div>
+        <div class="legend">
+          <h4>本页说明（与教程列表的结合点）</h4>
+          <ol>
+            <li>「标准食材」就是教程列表「主食材」字段的取值，两处共用同一份食材字典，不在别处新建。</li>
+            <li>「关联教程」数字点开，就是教程列表按该主食材筛选后的结果，方便看改动影响哪些菜。</li>
+            <li>别名只影响“老人怎么说”的替换，不改动教程标题；整道菜的叫法放到「菜名别名」。</li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- ================= 视图：菜名别名 ================= -->
+      <section class="view" id="view-mapping">
+        <div class="tabs">
+          <a href="#list"><span class="idx">①</span><span>教程列表</span></a>
+          <a href="#alias"><span class="idx">②</span><span>食材别名</span></a>
+          <a href="#mapping" class="active"><span class="idx">③</span><span>菜名别名</span></a>
+          <a href="#rules"><span class="idx">④</span><span>推荐规则</span></a>
+          <a href="#trial"><span class="idx">⑤</span><span>试算工具</span></a>
+          <span class="tabs-tag">标准菜名 = 教程列表里已上架教程的标题</span>
+        </div>
+        <div class="notice"><span class="ico">i</span><span>整道菜的口语叫法直接对应到某条教程。目标教程下架后，这条映射自动失效并标红，不会把老人带到已下架的教程。<span class="anno">1</span></span></div>
+        <div class="card">
+          <div class="filter">
+            <span class="lbl">口语菜名</span><input class="input sm" placeholder="如：西红柿炒鸡蛋">
+            <span class="lbl">目标教程</span><select class="select"><option>全部</option><option>番茄炒蛋（C00012）</option><option>马铃薯炖牛肉（C00027）</option><option>紫菜包饭（C00097）</option></select>
+            <span class="lbl">状态</span><select class="select"><option>全部</option><option>生效</option><option>目标已下架</option></select>
+            <button class="btn btn-primary" data-demo>查询</button>
+            <button class="btn" data-demo>重置</button>
+            <span class="spacer"></span>
+            <button class="btn" data-demo>批量导入</button>
+            <button class="btn btn-primary" data-demo-open="mapDialog">新增映射</button>
+          </div>
+          <div class="table-wrap">
+            <table class="el">
+              <thead><tr><th>ID</th><th>老人可能说</th><th></th><th>目标教程（标准菜名）</th><th>目标状态</th><th>近30天命中</th><th>更新时间</th><th>操作</th></tr></thead>
+              <tbody>
+                <tr><td class="num">M0001</td><td><b>西红柿炒鸡蛋</b></td><td class="muted">→</td><td><a href="#list">番茄炒蛋</a> <span class="muted">C00012</span></td><td><span class="tag tag-green"><span class="dot ok"></span>生效</span></td><td>23 次</td><td class="muted">2026-12-04 10:20</td><td><button class="btn-text" data-demo-open="mapDialog">编辑</button><button class="btn-text danger" data-demo>删除</button></td></tr>
+                <tr><td class="num">M0002</td><td><b>蛋炒西红柿</b></td><td class="muted">→</td><td><a href="#list">番茄炒蛋</a> <span class="muted">C00012</span></td><td><span class="tag tag-green"><span class="dot ok"></span>生效</span></td><td>8 次</td><td class="muted">2026-12-04 10:20</td><td><button class="btn-text" data-demo-open="mapDialog">编辑</button><button class="btn-text danger" data-demo>删除</button></td></tr>
+                <tr><td class="num">M0003</td><td><b>土豆炖牛肉</b></td><td class="muted">→</td><td><a href="#list">马铃薯炖牛肉</a> <span class="muted">C00027</span></td><td><span class="tag tag-green"><span class="dot ok"></span>生效</span></td><td>15 次</td><td class="muted">2026-12-04 10:18</td><td><button class="btn-text" data-demo-open="mapDialog">编辑</button><button class="btn-text danger" data-demo>删除</button></td></tr>
+                <tr><td class="num">M0004</td><td><b>韩式紫菜包饭</b></td><td class="muted">→</td><td><a href="#list">紫菜包饭</a> <span class="muted">C00097</span></td><td><span class="tag tag-green"><span class="dot ok"></span>生效</span></td><td>6 次</td><td class="muted">2026-12-03 17:02</td><td><button class="btn-text" data-demo-open="mapDialog">编辑</button><button class="btn-text danger" data-demo>删除</button></td></tr>
+                <tr><td class="num">M0005</td><td><b>糖饼</b></td><td class="muted">→</td><td><a href="#list">韩式糖饼</a> <span class="muted">C00060</span></td><td><span class="tag tag-red"><span class="dot" style="background:var(--danger)"></span>目标已下架</span></td><td>3 次</td><td class="muted">2026-12-03 16:55</td><td><button class="btn-text" data-demo-open="mapDialog">编辑</button><button class="btn-text danger" data-demo>删除</button></td></tr>
+                <tr><td class="num">M0006</td><td><b>炸鸡</b></td><td class="muted">→</td><td><a href="#list">韩式炸鸡</a> <span class="muted">C00095</span></td><td><span class="tag tag-green"><span class="dot ok"></span>生效</span></td><td>5 次</td><td class="muted">2026-12-03 16:50</td><td><button class="btn-text" data-demo-open="mapDialog">编辑</button><button class="btn-text danger" data-demo>删除</button></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="pager"><span class="total">共 96 条</span><span class="pg">‹</span><span class="pg active">1</span><span class="pg">2</span><span class="pg">3</span><span class="pg">›</span></div>
+          <div class="hint-line"><span class="dot warn"></span>“糖饼”的目标教程 C00060 已下架：映射保留但暂不生效，机器人按未命中处理并走相似推荐。<span class="anno">2</span></div>
+        </div>
+        <div class="legend">
+          <h4>本页说明（与教程列表的结合点）</h4>
+          <ol>
+            <li>目标教程只能从教程列表里选（下拉带 ID 和上架状态），不能手工输入，避免映射到不存在的菜。</li>
+            <li>教程在列表里被下架，这里同步显示“目标已下架”；重新上架后映射自动恢复生效。</li>
+            <li>映射命中就直接进教学，不播兜底话术；未命中才进入相似推荐。</li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- ================= 视图：推荐规则 ================= -->
+      <section class="view" id="view-rules">
+        <div class="tabs">
+          <a href="#list"><span class="idx">①</span><span>教程列表</span></a>
+          <a href="#alias"><span class="idx">②</span><span>食材别名</span></a>
+          <a href="#mapping"><span class="idx">③</span><span>菜名别名</span></a>
+          <a href="#rules" class="active"><span class="idx">④</span><span>推荐规则</span></a>
+          <a href="#trial"><span class="idx">⑤</span><span>试算工具</span></a>
+          <span class="tabs-tag">推荐池 = 教程列表中「已上架 + 标签齐全」的教程</span>
+        </div>
+        <div class="notice"><span class="ico">i</span><span>没找到教程时，机器人按这里的顺序逐级推荐，总数不超过上限。规则只决定“推哪几道”，怎么说由兜底话术模块负责。<span class="anno">1</span></span></div>
+
+        <div class="card">
+          <h3 class="card-title">推荐顺序与数量 <small>可拖动排序，关闭某一级则跳过</small></h3>
+          <div class="rule-item"><span class="drag">⋮⋮</span><span class="ord">1</span><span class="name">同主食材</span><span class="desc">与老人说的菜重合主食材（如都有番茄、鸡蛋）</span><span class="ctrl"><span>每级最多</span><input class="input mini" value="2"><span>道</span><span class="switch on" data-switch></span></span></div>
+          <div class="rule-item"><span class="drag">⋮⋮</span><span class="ord">2</span><span class="name">同烹饪方式</span><span class="desc">做法一致（炒、炖、蒸、煮、炸、烤、凉拌等）</span><span class="ctrl"><span>每级最多</span><input class="input mini" value="2"><span>道</span><span class="switch on" data-switch></span></span></div>
+          <div class="rule-item"><span class="drag">⋮⋮</span><span class="ord">3</span><span class="name">同菜系</span><span class="desc">同属家常菜、川菜、粤菜、韩国料理等</span><span class="ctrl"><span>每级最多</span><input class="input mini" value="2"><span>道</span><span class="switch on" data-switch></span></span></div>
+
+          <div class="grid-3" style="margin-top:16px">
+            <div class="field"><span class="lbl">推荐总数上限</span><input class="input" value="3" style="width:120px"><span class="hint">默认 3 道，最多 5 道，一次报太多老人记不住</span></div>
+            <div class="field"><span class="lbl">主食材重合门槛</span>
+              <div class="radio-row"><label><input type="radio" name="th" checked> 至少 1 个</label><label><input type="radio" name="th"> 至少 2 个</label></div>
+              <span class="hint">门槛越高推荐越准，但可能推不满</span></div>
+            <div class="field"><span class="lbl">推荐池范围</span>
+              <div class="radio-row" style="flex-direction:column;align-items:flex-start;gap:6px;height:auto">
+                <label><span class="switch on locked"></span> 只推教程列表中已上架的教程</label>
+                <label><span class="switch on locked"></span> 标签不齐全的教程不参与推荐</label></div>
+              <span class="hint">两项为安全兜底，不允许关闭</span></div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3 class="card-title">无相似项时的引导方向 <small>三级都推不出时使用</small></h3>
+            <div class="chips"><span class="chip">清淡素菜<span class="x">×</span></span><span class="chip">炖汤<span class="x">×</span></span><span class="chip">时令蔬菜<span class="x">×</span></span><span class="chip">家常小炒<span class="x">×</span></span><span class="chip add">+ 添加方向</span></div>
+            <div class="hint-line">播报示例：“要不要换换口味：想听一道清淡的素菜，还是一道炖汤？”方向文案在兜底话术模块编辑，这里只维护选项。<span class="anno">2</span></div>
+          </div>
+          <div class="card">
+            <h3 class="card-title">生效与记录</h3>
+            <div class="kv">
+              <span class="k">生效方式</span><span class="v">保存后机器人端即时生效，无需发版</span>
+              <span class="k">最近修改</span><span class="v">张峰田 · 2026-12-04 10:22</span>
+              <span class="k">历史版本</span><span class="v"><a href="#" data-demo>查看 6 条修改记录</a></span>
+            </div>
+            <div style="margin-top:16px"><button class="btn btn-primary" data-demo>保存规则</button><button class="btn" data-demo style="margin-left:10px">恢复默认</button></div>
+          </div>
+        </div>
+        <div class="legend">
+          <h4>本页说明（与教程列表的结合点）</h4>
+          <ol>
+            <li>三级推荐的依据全部来自教程列表的标签：主食材、烹饪方式、菜系；教程没打标签就推不出来。</li>
+            <li>规则只输出“推荐哪几道、每道属于哪种相似类型”，不拼接播报句子；“同烹饪方式”翻成“都是炖的”在兜底话术模块维护。</li>
+            <li>改完规则先到「试算工具」验证，再保存。</li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- ================= 视图：试算工具 ================= -->
+      <section class="view" id="view-trial">
+        <div class="tabs">
+          <a href="#list"><span class="idx">①</span><span>教程列表</span></a>
+          <a href="#alias"><span class="idx">②</span><span>食材别名</span></a>
+          <a href="#mapping"><span class="idx">③</span><span>菜名别名</span></a>
+          <a href="#rules"><span class="idx">④</span><span>推荐规则</span></a>
+          <a href="#trial" class="active"><span class="idx">⑤</span><span>试算工具</span></a>
+          <span class="tabs-tag">试算用的教程、标签、上架状态均来自本页其他标签页</span>
+        </div>
+        <div class="notice"><span class="ico">i</span><span>输入一句老人可能说的话，立刻看到归一化过程、会推荐的教程和实际播报的话术。试算结果与机器人端一致，改配置前先在这里验证。<span class="anno">1</span></span></div>
+
+        <div class="card">
+          <div class="trial-top">
+            <span class="lbl" style="font-size:13px;color:var(--text2)">老人说</span>
+            <input class="input" id="trialInput" value="土豆炖牛腩" placeholder="输入口语菜名，如：西红柿炒鸡蛋">
+            <button class="btn btn-primary" id="trialBtn">开始试算</button>
+            <button class="btn" id="trialCopy">复制结果</button>
+          </div>
+          <div class="ex-chips"><span>试试：</span><span class="c" data-ex="西红柿炒鸡蛋">西红柿炒鸡蛋</span><span class="c" data-ex="鸡蛋炒西红柿">鸡蛋炒西红柿</span><span class="c" data-ex="土豆炖牛腩">土豆炖牛腩</span><span class="c" data-ex="佛跳墙">佛跳墙</span><span class="c" data-ex="糖饼">糖饼（目标已下架）</span></div>
+
+          <div class="grid-2">
+            <div>
+              <h4 class="mini-title"><span>归一化过程</span><span class="tag tag-blue" id="trialMode">菜谱未命中</span></h4>
+              <ul class="steps" id="trialSteps"></ul>
+            </div>
+            <div>
+              <h4 class="mini-title"><span>推荐结果</span><span class="muted" style="font-weight:400;font-size:12px" id="trialCount">共 3 道</span></h4>
+              <div class="rec-list" id="trialRecs"></div>
+            </div>
+          </div>
+
+          <h4 class="mini-title" style="margin-top:18px"><span>机器人实际播报</span><span class="muted" style="font-weight:400;font-size:12px" id="trialScene">场景：菜谱未命中 · 话术来自兜底话术模块</span></h4>
+          <div class="speech"><span class="sp-ico">🔊</span><div><div class="sp-txt" id="trialSpeech"></div><div class="sp-src" id="trialSrc"></div></div></div>
+
+          <h4 class="mini-title" style="margin-top:18px"><span>传给话术模块的变量</span><span class="muted" style="font-weight:400;font-size:12px">变量名由两模块共同约定</span></h4>
+          <div class="vars" id="trialVars"></div>
+
+          <h4 class="mini-title" style="margin-top:18px"><span>本次试算用到的教程</span><span class="muted" style="font-weight:400;font-size:12px">点开跳到教程列表</span></h4>
+          <div class="used-list" id="trialUsed"></div>
+        </div>
+        <div class="legend">
+          <h4>本页说明（与教程列表的结合点）</h4>
+          <ol>
+            <li>试算读取的是教程列表当前的上架状态和标签，以及别名、映射、规则的当前配置，不是写死的演示。</li>
+            <li>命中标准菜名 → 直接进教学；未命中 → 按三级推荐；推荐 0 道 → 切换“无相似项”话术；目标教程已下架 → 视为未命中。</li>
+            <li>“本次试算用到的教程”可直接跳到教程列表核对，方便验收“改完是否生效”。</li>
+          </ol>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<!-- ===== 弹窗：新增/编辑做饭教程（原有弹窗 + 三个新增字段） ===== -->
+<div class="mask" id="cookDialog">
+  <div class="dialog">
+    <div class="dialog-h"><h3>新增做饭教程 <span class="tag tag-blue">原有弹窗</span><span class="tag tag-orange">新增 3 个字段</span></h3><span class="x" data-close>×</span></div>
+    <div class="dialog-b">
+      <div class="frow"><span class="fl"><b>*</b>标题</span><div class="fc"><input class="input" placeholder="请输入标题"><span class="hint">标题就是标准菜名；老人的口语叫法在「菜名别名」里维护</span></div></div>
+      <div class="frow"><span class="fl">分类</span><div class="fc"><input class="input" placeholder="请输入分类"></div></div>
+      <div class="frow"><span class="fl"><b>*</b>主食材<span class="new-flag">新增</span></span><div class="fc"><div class="multi"><span class="chip">番茄<span class="x">×</span></span><span class="chip">鸡蛋<span class="x">×</span></span><input placeholder="从食材字典选择，最多 3 个"></div><span class="hint">1–3 个；用于“同主食材”推荐，也是「食材别名」的标准食材</span></div></div>
+      <div class="frow"><span class="fl"><b>*</b>烹饪方式<span class="new-flag">新增</span></span><div class="fc"><div class="multi"><span class="chip">炒<span class="x">×</span></span><input placeholder="选择：炒 / 炖 / 蒸 / 煮 / 炸 / 烤 / 凉拌"></div><span class="hint">可多选；用于“同烹饪方式”推荐</span></div></div>
+      <div class="frow"><span class="fl"><b>*</b>菜系<span class="new-flag">新增</span></span><div class="fc"><select class="select"><option>家常菜</option><option>川菜</option><option>粤菜</option><option>韩国料理</option></select><span class="hint">单选；用于“同菜系”推荐</span></div></div>
+      <div class="frow"><span class="fl">描述</span><div class="fc"><textarea placeholder="选填"></textarea></div></div>
+      <div class="frow"><span class="fl">时长(秒)</span><div class="fc"><input class="input" value="188" style="width:160px"></div></div>
+      <div class="frow"><span class="fl"><b>*</b>媒资文件</span><div class="fc"><button class="btn btn-primary" data-demo>上传媒资</button></div></div>
+      <div class="frow"><span class="fl">封面</span><div class="fc"><button class="btn" data-demo>上传封面</button></div></div>
+    </div>
+    <div class="dialog-f"><span class="note">原有字段不变；带「新增」的三项为必填，未填齐不允许上架</span><button class="btn" data-close>取消</button><button class="btn btn-primary" data-demo data-close>确定</button></div>
+  </div>
+</div>
+
+<!-- ===== 弹窗：新增食材别名 ===== -->
+<div class="mask" id="aliasDialog">
+  <div class="dialog" style="width:560px">
+    <div class="dialog-h"><h3>新增食材别名</h3><span class="x" data-close>×</span></div>
+    <div class="dialog-b">
+      <div class="frow"><span class="fl"><b>*</b>标准食材</span><div class="fc"><select class="select"><option>番茄</option><option>马铃薯</option><option>鸡蛋</option><option>鸡肉</option><option>+ 新建标准食材</option></select><span class="hint">与教程「主食材」共用同一份食材字典</span></div></div>
+      <div class="frow"><span class="fl"><b>*</b>别名</span><div class="fc"><div class="multi"><span class="chip">西红柿<span class="x">×</span></span><span class="chip">洋柿子<span class="x">×</span></span><input placeholder="输入后回车添加"></div><span class="hint">一个别名只能属于一个标准食材，重复会被阻断</span></div></div>
+      <div class="frow"><span class="fl">备注</span><div class="fc"><input class="input" placeholder="选填，如：华南地区叫法"></div></div>
+    </div>
+    <div class="dialog-f"><span class="note">保存后机器人端即时生效</span><button class="btn" data-close>取消</button><button class="btn btn-primary" data-demo data-close>确定</button></div>
+  </div>
+</div>
+
+<!-- ===== 弹窗：新增菜名别名 ===== -->
+<div class="mask" id="mapDialog">
+  <div class="dialog" style="width:600px">
+    <div class="dialog-h"><h3>新增菜名别名</h3><span class="x" data-close>×</span></div>
+    <div class="dialog-b">
+      <div class="frow"><span class="fl"><b>*</b>口语菜名</span><div class="fc"><input class="input" value="西红柿炒鸡蛋" placeholder="老人可能怎么说"><span class="hint">一个口语菜名只能对应一条教程</span></div></div>
+      <div class="frow"><span class="fl"><b>*</b>目标教程</span><div class="fc"><select class="select"><option>番茄炒蛋（C00012 · 上架）</option><option>马铃薯炖牛肉（C00027 · 上架）</option><option>紫菜包饭（C00097 · 上架）</option><option>韩式糖饼（C00060 · 已下架）</option></select><span class="hint">下拉来自教程列表；选已下架的教程会提示“该教程已下架，映射暂不生效”</span></div></div>
+    </div>
+    <div class="dialog-f"><span class="note">保存后机器人端即时生效</span><button class="btn" data-close>取消</button><button class="btn btn-primary" data-demo data-close>确定</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===== 路由 ===== */
+const VIEWS=['list','alias','mapping','rules','trial'];
+function route(){
+  let h=(location.hash||'#list').replace('#','');
+  if(h==='cooking') h='list';
+  if(!VIEWS.includes(h)) h='list';
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('show',v.id==='view-'+h));
+  document.querySelectorAll('#protoNav a').forEach(a=>a.classList.toggle('active',a.dataset.view===h));
+  document.querySelectorAll('[data-sub]').forEach(a=>a.classList.add('active'));
+  if(h==='trial') runTrial(document.getElementById('trialInput').value);
+  window.scrollTo({top:0});
+}
+window.addEventListener('hashchange',route);
+route();
+
+/* ===== 通用交互 ===== */
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),1800);}
+document.addEventListener('click',e=>{
+  const d=e.target.closest('[data-demo]');
+  if(d){e.preventDefault();toast('原型演示：该按钮在真实后台中执行对应操作');return;}
+  const o=e.target.closest('[data-demo-open]');
+  if(o){e.preventDefault();document.getElementById(o.dataset.demoOpen).classList.add('show');return;}
+  const c=e.target.closest('[data-close]');
+  if(c){e.preventDefault();c.closest('.mask').classList.remove('show');return;}
+  const s=e.target.closest('[data-switch]');
+  if(s){s.classList.toggle('on');s.closest('.rule-item').classList.toggle('off',!s.classList.contains('on'));return;}
+  const ex=e.target.closest('[data-ex]');
+  if(ex){document.getElementById('trialInput').value=ex.dataset.ex;runTrial(ex.dataset.ex);return;}
+  const g=e.target.closest('[data-goto-ing]');
+  if(g){const sel=document.getElementById('fIngredient');sel.value=g.dataset.gotoIng;document.getElementById('fTagState').value='全部';toast('已按主食材“'+g.dataset.gotoIng+'”筛选教程列表');return;}
+  const p=e.target.closest('[data-filter-pending]');
+  if(p){e.preventDefault();document.getElementById('fTagState').value='待补标';document.getElementById('cookBody').querySelectorAll('tr').forEach(tr=>tr.style.display=tr.dataset.tags==='pending'?'':'none');document.getElementById('pagerTotal').textContent='筛选结果：22 条待补标';toast('已只显示待补标教程');return;}
+  const x=e.target.closest('.chip .x');
+  if(x){x.closest('.chip').remove();return;}
+});
+document.getElementById('fTagState').addEventListener('change',e=>{
+  const v=e.target.value;
+  document.getElementById('cookBody').querySelectorAll('tr').forEach(tr=>{tr.style.display=(v==='全部'||tr.dataset.tags===(v==='待补标'?'pending':'ok'))?'':'none';});
+});
+document.getElementById('fIngredient').addEventListener('change',()=>toast('原型演示：真实后台按主食材筛选教程'));
+document.querySelectorAll('.mask').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('show');}));
+document.getElementById('trialBtn').addEventListener('click',()=>runTrial(document.getElementById('trialInput').value));
+document.getElementById('trialInput').addEventListener('keydown',e=>{if(e.key==='Enter')runTrial(e.target.value);});
+document.getElementById('trialCopy').addEventListener('click',()=>toast('已复制试算结果（原型演示）'));
+
+/* ===== 试算逻辑 ===== */
+const CASES={
+  '西红柿炒鸡蛋':{mode:'命中标准菜名',scene:'命中 → 直接教学',used:['C00012 番茄炒蛋'],steps:[
+    ['食材别名替换','西红柿 → 番茄，得到“番茄炒鸡蛋”','ok'],
+    ['菜名别名映射','命中 M0001 → 番茄炒蛋（C00012）','ok'],
+    ['精确匹配','教程已上架、标签齐全，直接进入教学','ok']],
+    speech:'好嘞，咱们来做番茄炒蛋，跟着我一步一步来。',src:'正常教学流程，不经过兜底话术',vars:{'{用户说的菜名}':'西红柿炒鸡蛋','命中教程':'C00012 番茄炒蛋','推荐总数':'—'}},
+  '鸡蛋炒西红柿':{mode:'命中标准菜名',scene:'命中 → 直接教学',used:['C00012 番茄炒蛋'],steps:[
+    ['食材别名替换','西红柿 → 番茄，得到“鸡蛋炒番茄”','ok'],
+    ['菜名别名映射','未命中','miss'],
+    ['主食材 + 做法匹配','鸡蛋、番茄 · 炒 → 番茄炒蛋（C00012）','ok']],
+    speech:'好嘞，咱们来做番茄炒蛋，跟着我一步一步来。',src:'正常教学流程，不经过兜底话术',vars:{'{用户说的菜名}':'鸡蛋炒西红柿','命中教程':'C00012 番茄炒蛋','推荐总数':'—'}},
+  '土豆炖牛腩':{mode:'教程未命中',scene:'场景：菜谱未命中 · 话术来自兜底话术模块',used:['C00027 马铃薯炖牛肉','C00031 红烧牛肉','C00045 家常炖菜'],steps:[
+    ['食材别名替换','土豆 → 马铃薯，得到“马铃薯炖牛腩”','ok'],
+    ['菜名别名映射','未命中','miss'],
+    ['精确匹配','教程列表里没有“马铃薯炖牛腩”，进入三级相似推荐','miss'],
+    ['相似推荐','同主食材 1 道 → 同烹饪方式 1 道 → 同菜系 1 道，共 3 道','ok']],
+    recs:[['马铃薯炖牛肉','同主食材','用料跟它挺像'],['红烧牛肉','同烹饪方式','也是炖的'],['家常炖菜','同菜系','同样是家常做法']],
+    speech:'这道菜我这边暂时没有。您说的土豆炖牛腩，马铃薯炖牛肉用料跟它挺像；红烧牛肉也是炖的；家常炖菜同样是家常做法。想听第几个，跟我说一声就行。',
+    src:'模板：这道菜我这边暂时没有。您说的{用户说的菜名}，{推荐菜名1}{推荐理由1}；{推荐菜名2}{推荐理由2}；{推荐菜名3}{推荐理由3}。想听第几个，跟我说一声就行。',
+    vars:{'{用户说的菜名}':'土豆炖牛腩','{推荐菜名1}':'马铃薯炖牛肉','{推荐理由1}':'用料跟它挺像（同主食材）','{推荐菜名2}':'红烧牛肉','{推荐理由2}':'也是炖的（同做法）','{推荐菜名3}':'家常炖菜','{推荐理由3}':'同样是家常做法（同菜系）','推荐总数':'3'}},
+  '佛跳墙':{mode:'无相似项',scene:'场景：菜谱无相似项 · 话术来自兜底话术模块',used:[],steps:[
+    ['食材别名替换','无可替换别名','miss'],
+    ['菜名别名映射','未命中','miss'],
+    ['三级相似推荐','同主食材 0 道 → 同烹饪方式 0 道 → 同菜系 0 道','miss'],
+    ['切换话术','推荐总数为 0，切换“菜谱无相似项”话术','ok']],
+    speech:'这道菜我这边暂时没有。要不要换换口味：想听一道清淡的素菜，还是一道炖汤？',
+    src:'模板：这道菜我这边暂时没有。要不要换换口味：想听一道{菜系方向1}，还是一道{菜系方向2}？',
+    vars:{'{用户说的菜名}':'佛跳墙','{菜系方向1}':'清淡的素菜','{菜系方向2}':'炖汤','推荐总数':'0'}},
+  '糖饼':{mode:'目标已下架',scene:'场景：菜谱未命中（目标教程已下架）· 话术来自兜底话术模块',used:['C00098 芝士炸猪排','C00096 韩式烤肉','C00095 韩式炸鸡'],steps:[
+    ['食材别名替换','无可替换别名','miss'],
+    ['菜名别名映射','命中 M0005 → 韩式糖饼（C00060）','ok'],
+    ['状态检查','C00060 在教程列表中已下架，视为未命中','miss'],
+    ['相似推荐','同菜系 3 道，共 3 道（均为已上架教程）','ok']],
+    recs:[['芝士炸猪排','同菜系','同属韩国料理'],['韩式烤肉','同菜系','同属韩国料理'],['韩式炸鸡','同菜系','同属韩国料理']],
+    speech:'糖饼这道菜暂时下架了。跟它同属韩国料理的还有芝士炸猪排、韩式烤肉、韩式炸鸡，想听哪一个？',
+    src:'模板：这道菜暂时下架了。跟它同属{菜系}的还有{推荐菜名1}、{推荐菜名2}、{推荐菜名3}，想听哪一个？',
+    vars:{'{用户说的菜名}':'糖饼','{菜系}':'韩国料理','{推荐菜名1}':'芝士炸猪排','{推荐菜名2}':'韩式烤肉','{推荐菜名3}':'韩式炸鸡','推荐总数':'3'}}
+};
+function runTrial(name){
+  name=(name||'').trim();
+  const c=CASES[name]||{mode:'无相似项',scene:'场景：菜谱无相似项 · 话术来自兜底话术模块',used:[],steps:[
+    ['食材别名替换','无可替换别名','miss'],['菜名别名映射','未命中','miss'],['三级相似推荐','0 道','miss'],['切换话术','切换“菜谱无相似项”话术','ok']],
+    speech:'这道菜我这边暂时没有。要不要换换口味：想听一道清淡的素菜，还是一道炖汤？',src:'模板：这道菜我这边暂时没有。要不要换换口味：想听一道{菜系方向1}，还是一道{菜系方向2}？',vars:{'{用户说的菜名}':name||'—','推荐总数':'0'}};
+  document.getElementById('trialMode').textContent=c.mode;
+  document.getElementById('trialScene').textContent=c.scene;
+  document.getElementById('trialSteps').innerHTML=c.steps.map(s=>'<li class="'+s[2]+'"><span class="s-ico">'+(s[2]==='ok'?'✓':'×')+'</span><div><div class="s-t">'+s[0]+'</div><div class="s-d">'+s[1]+'</div></div></li>').join('');
+  const recs=c.recs||[];
+  document.getElementById('trialCount').textContent=recs.length?('共 '+recs.length+' 道'):'0 道';
+  document.getElementById('trialRecs').innerHTML=recs.length?recs.map((r,i)=>'<div class="rec"><span class="n">'+(i+1)+'</span><span class="nm">'+r[0]+'</span><span class="rs"><em>'+r[1]+'</em> → “'+r[2]+'”</span></div>').join(''):'<div class="rec" style="color:#909399">无相似项，按配置给菜系方向</div>';
+  document.getElementById('trialSpeech').textContent=c.speech;
+  document.getElementById('trialSrc').textContent=c.src;
+  const vars=c.vars||{};
+  document.getElementById('trialVars').innerHTML=Object.keys(vars).map(k=>'<div><code>'+k+'</code><span>'+vars[k]+'</span></div>').join('');
+  document.getElementById('trialUsed').innerHTML=(c.used&&c.used.length)?c.used.map(u=>'<a href="#list">'+u+'</a>').join(''):'<span class="muted" style="font-size:12px;color:#909399">无</span>';
+}
+</script>
+<!-- archive script injected -->
+
+<script>
+(function(){
+  var btn=document.getElementById('archiveBtn');
+  var menu=document.getElementById('archiveMenu');
+  if(!btn||!menu) return;
+  btn.addEventListener('click',function(e){
+    e.stopPropagation();
+    menu.classList.toggle('show');
+  });
+  menu.addEventListener('click',function(e){ e.stopPropagation(); });
+  document.addEventListener('click',function(){ menu.classList.remove('show'); });
+  menu.querySelectorAll('.archive-item').forEach(function(item){
+    item.addEventListener('click',function(){
+      var href=item.getAttribute('data-href');
+      if(href){ window.location.href=href; return; }
+      menu.classList.remove('show');
+    });
+  });
+})();
+</script>
+
+</body>
+</html>
+
+

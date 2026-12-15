@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>小林后台 · 页面示例</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.6 "PingFang SC","Microsoft YaHei",Arial,sans-serif;background:#f0f2f5;color:#303133}
+.bar{height:56px;background:#fff;color:#303133;border-bottom:1px solid #ebeef5;display:flex;align-items:center;padding:0 20px;font-size:15px;font-weight:600}
+.bar em{font-style:normal;font-size:12px;font-weight:400;color:#909399;margin-left:8px}
+.wrap{max-width:1020px;margin:36px auto 60px;padding:0 20px}
+h1{font-size:18px;font-weight:600;margin:0 0 6px}
+p.sub{color:#909399;font-size:13px;margin:0 0 26px}
+.group{margin-bottom:26px}
+.group-t{font-size:13px;color:#606266;font-weight:600;margin:0 0 10px;padding-left:2px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid.single{grid-template-columns:1fr}
+a.card{display:block;background:#fff;border:1px solid #ebeef5;border-radius:6px;padding:18px 20px;text-decoration:none;color:#303133;transition:.15s}
+a.card:hover{border-color:#c6e2ff;box-shadow:0 4px 14px rgba(64,158,255,.12)}
+.card h2{font-size:15px;font-weight:600;margin:0 0 8px;color:#409eff}
+.card span{display:block;font-size:12.5px;color:#909399;line-height:1.7}
+.path{margin-top:12px;font-size:12px;color:#c0c4cc}
+
+/* ===== 版本归档入口 ===== */
+.top-left{display:flex;align-items:center;gap:16px;min-width:0}
+.archive-box{position:relative;flex:0 0 auto}
+.archive-btn{height:32px;padding:0 10px;border:1px solid #dcdfe6;border-radius:4px;background:#fff;color:#606266;font-size:12px;font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.archive-btn:hover{color:#409eff;border-color:#c6e2ff;background:#ecf5ff}
+.archive-btn .archive-icon{font-size:13px;line-height:1}
+.archive-btn .caret{color:#c0c4cc;font-size:10px;margin-left:2px}
+.archive-menu{display:none;position:absolute;left:0;top:36px;width:248px;background:#fff;border:1px solid #ebeef5;border-radius:6px;box-shadow:0 10px 28px rgba(31,45,61,.16);padding:8px;z-index:300}
+.archive-menu.show{display:block}
+.archive-h{padding:6px 8px 8px;font-size:12px;color:#909399}
+.archive-item{width:100%;border:0;background:transparent;border-radius:4px;padding:8px 9px;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;font-family:inherit;text-align:left}
+.archive-item:hover{background:#f5f7fa}
+.archive-item.active{background:#ecf5ff}
+.archive-item b{font-size:13px;color:#303133;font-weight:600}
+.archive-item.active b{color:#409eff}
+.archive-item span{font-size:12px;color:#909399;white-space:nowrap}
+.archive-empty{margin-top:6px;padding:8px 9px;border-top:1px solid #f0f2f5;font-size:12px;line-height:1.6;color:#c0c4cc}
+
+</style>
+</head>
+<body>
+<div class="bar"><div class="top-left">
+<div class="archive-box">
+  <button class="archive-btn" id="archiveBtn" type="button" title="切换历史归档版本">
+    <span class="archive-icon">▣</span><span>归档：12月V1</span><span class="caret">▾</span>
+  </button>
+  <div class="archive-menu" id="archiveMenu">
+    <div class="archive-h">日期版本</div>
+    <button class="archive-item active" type="button" data-version="2026-12-v1">
+      <b>12月V1</b><span>当前版本</span>
+    </button>
+    <div class="archive-empty">后续修改生成新日期版本后，可在此切换。</div>
+  </div>
+</div>
+<div>小林后台 · 页面示例<em>本地 8787 · 示例数据</em></div></div></div>
+<div class="wrap">
+  <h1>后台页面示例</h1>
+  <p class="sub">同一套后台框架、同一个端口，页面之间顶部导航与左侧菜单均可互跳。</p>
+
+  <div class="group">
+    <div class="group-t">机器人管理</div>
+    <div class="grid">
+      <a class="card" href="device-manage.html">
+        <h2>设备管理</h2>
+        <span>设备列表、机器人视角、品类字典、数据项字典、阈值配置、操作日志。</span>
+        <div class="path">/device-manage.html</div>
+      </a>
+      <a class="card" href="alarm-record.html">
+        <h2>告警记录管理</h2>
+        <span>告警分类标签、多维筛选、自定义分组、处理留痕，联动设备台账与消息中心。</span>
+        <div class="path">/alarm-record.html</div>
+      </a>
+    </div>
+  </div>
+
+  <div class="group">
+    <div class="group-t">内容运营</div>
+    <div class="grid">
+      <a class="card" href="fallback.html">
+        <h2>兜底话术编辑</h2>
+        <span>场景话术上下架、多版本话术与优先级、禁用关键词规则、命中与解析日志。</span>
+        <div class="path">/fallback.html</div>
+      </a>
+      <a class="card" href="recipe-norm.html">
+        <h2>做饭教程 / 菜谱归一化</h2>
+        <span>教程列表、食材别名、菜名别名、推荐规则、试算工具五段。</span>
+        <div class="path">/recipe-norm.html</div>
+      </a>
+      <a class="card" href="music-review.html">
+        <h2>音乐审核</h2>
+        <span>歌曲列表、自动审核结论、通过驳回下架、状态回写前端。</span>
+        <div class="path">/music-review.html</div>
+      </a>
+    </div>
+  </div>
+
+  <div class="group">
+    <div class="group-t">聊天记录</div>
+    <div class="grid single">
+      <a class="card" href="chat.html">
+        <h2>聊天记录</h2>
+        <span>语音列播放按钮，回放老人原话与 AI 助手播报。</span>
+        <div class="path">/chat.html</div>
+      </a>
+    </div>
+  </div>
+</div>
+<!-- archive script injected -->
+
+<script>
+(function(){
+  var btn=document.getElementById('archiveBtn');
+  var menu=document.getElementById('archiveMenu');
+  if(!btn||!menu) return;
+  btn.addEventListener('click',function(e){
+    e.stopPropagation();
+    menu.classList.toggle('show');
+  });
+  menu.addEventListener('click',function(e){ e.stopPropagation(); });
+  document.addEventListener('click',function(){ menu.classList.remove('show'); });
+  menu.querySelectorAll('.archive-item').forEach(function(item){
+    item.addEventListener('click',function(){
+      var href=item.getAttribute('data-href');
+      if(href){ window.location.href=href; return; }
+      menu.classList.remove('show');
+    });
+  });
+})();
+</script>
+
+</body>
+</html>
+

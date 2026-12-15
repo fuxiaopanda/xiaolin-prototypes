@@ -16,3 +16,8 @@ for(const product of ['app','tablet']){
  fs.writeFileSync(path.join(out,'index.html'),html)
 }
 fs.cpSync('admin','dist/admin',{recursive:true})
+fs.copyFileSync("portal.html","dist/index.html")
+if(process.argv.includes("--pages")){
+ fs.cpSync("dist","docs",{recursive:true,filter:src=>fs.statSync(src).isDirectory()||src.endsWith(".html")})
+ fs.writeFileSync("docs/.nojekyll","")
+}

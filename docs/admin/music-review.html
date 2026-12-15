@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>小林后台 · 音乐审核 页面示例</title>
+<style>
+:root{
+  --primary:#409eff;--success:#67c23a;--warning:#e6a23c;--danger:#f56c6c;--info:#909399;
+  --text:#303133;--text2:#606266;--text3:#909399;--border:#dcdfe6;--border-light:#ebeef5;
+  --header-bg:#f5f7fa;--sidebar:#263445;--sidebar-sub:#1f2b38;--sidebar-logo:#18222e;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font:14px/1.5 "Helvetica Neue",Helvetica,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",Arial,sans-serif;color:var(--text);background:#f0f2f5;min-width:1180px}
+a{color:var(--primary);text-decoration:none}
+
+.proto-bar{position:sticky;top:0;z-index:50;height:48px;background:#111827;color:#fff;display:flex;align-items:center;gap:24px;padding:0 20px;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.proto-bar .proto-title{font-size:15px;font-weight:600;white-space:nowrap}
+.proto-bar .proto-title em{font-style:normal;color:#93c5fd;font-weight:400;font-size:12px;margin-left:8px}
+.proto-bar .proto-nav{display:flex;gap:6px;flex-wrap:nowrap}
+.proto-bar .proto-nav a{color:#cbd5e1;font-size:13px;padding:5px 12px;border-radius:4px;white-space:nowrap}
+.proto-bar .proto-nav a:hover{background:#1f2937;color:#fff}
+.proto-bar .proto-nav a.active{background:var(--primary);color:#fff}
+.proto-bar .proto-note{margin-left:auto;font-size:12px;color:#9ca3af;white-space:nowrap}
+
+.admin{display:flex;align-items:stretch;min-height:100vh}
+.sidebar{width:200px;flex:0 0 200px;background:var(--sidebar);color:#bfcbd9;position:sticky;top:0;height:100vh;overflow-y:auto}
+.logo{height:50px;background:var(--sidebar-logo);display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px;font-weight:600;letter-spacing:.5px}
+.menu{list-style:none;margin:0;padding:0}
+.menu>li>a{display:flex;align-items:center;gap:10px;height:46px;padding:0 20px;color:#bfcbd9;font-size:14px;text-decoration:none;cursor:pointer}
+.menu>li>a:hover{background:rgba(255,255,255,.04)}
+.menu>li>a.active{color:var(--primary);background:rgba(64,158,255,.08)}
+.menu svg{width:16px;height:16px;flex:0 0 16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.submenu{list-style:none;margin:0;padding:0;background:var(--sidebar-sub)}
+.submenu li a{display:flex;align-items:center;justify-content:space-between;height:42px;padding:0 20px 0 38px;color:#bfcbd9;font-size:14px;text-decoration:none}
+.submenu li a:hover{color:#fff}
+.submenu li a.active{color:var(--primary);background:rgba(64,158,255,.1)}
+.badge-new{font-size:10px;line-height:16px;padding:0 5px;border-radius:8px;background:var(--danger);color:#fff;margin-left:6px}
+
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{height:50px;background:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 20px;border-bottom:1px solid var(--border-light);position:sticky;top:0;z-index:20}
+.crumb{font-size:14px;color:var(--text3)}
+.crumb b{color:var(--text);font-weight:400}
+.crumb i{font-style:normal;margin:0 6px}
+.user{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text2)}
+.avatar{width:28px;height:28px;border-radius:50%;background:#e6f1ff;color:var(--primary);display:flex;align-items:center;justify-content:center;font-size:12px}
+.caret{font-size:10px;color:var(--text3)}
+
+.content{padding:16px 20px 40px}
+.card{background:#fff;border-radius:4px;padding:20px 20px 24px;box-shadow:0 1px 2px rgba(0,0,0,.03)}
+.card + .card{margin-top:16px}
+.card-title{font-size:15px;font-weight:600;margin:0 0 14px;display:flex;align-items:center;gap:8px}
+.card-title small{font-weight:400;color:var(--text3);font-size:12px}
+
+.notice{background:#f4f4f5;color:var(--text2);border-radius:4px;padding:9px 14px;display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:16px}
+.notice .ico{width:16px;height:16px;border-radius:50%;background:#909399;color:#fff;font-size:11px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 16px}
+.notice.warn{background:#fdf6ec;color:#b88230}
+.notice.warn .ico{background:var(--warning)}
+
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.stat{border:1px solid var(--border-light);border-radius:4px;padding:12px 16px;display:flex;flex-direction:column;gap:4px}
+.stat .k{font-size:12px;color:var(--text3)}
+.stat .v{font-size:22px;font-weight:600;color:var(--text)}
+.stat .v small{font-size:12px;font-weight:400;color:var(--text3);margin-left:4px}
+
+.filter{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.filter .lbl{font-size:13px;color:var(--text2)}
+.input{height:32px;border:1px solid var(--border);border-radius:4px;padding:0 10px;font-size:13px;width:210px;color:var(--text);background:#fff;outline:none}
+.input:focus{border-color:var(--primary)}
+.select{height:32px;border:1px solid var(--border);border-radius:4px;padding:0 26px 0 10px;font-size:13px;color:var(--text);background:#fff url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M0 0l5 6 5-6z' fill='%23c0c4cc'/></svg>") no-repeat right 8px center;appearance:none;outline:none;min-width:120px}
+
+.btn{height:32px;padding:0 15px;border-radius:4px;border:1px solid var(--border);background:#fff;cursor:pointer;font-size:13px;color:var(--text2);font-family:inherit;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.btn:hover{color:var(--primary);border-color:#c6e2ff;background:#ecf5ff}
+.btn-primary{background:var(--primary);border-color:var(--primary);color:#fff}
+.btn-primary:hover{background:#66b1ff;border-color:#66b1ff;color:#fff}
+.btn-success{background:var(--success);border-color:var(--success);color:#fff}
+.btn-success:hover{background:#85ce61;border-color:#85ce61;color:#fff}
+.btn-sm{height:28px;padding:0 10px;font-size:12px}
+.btn-text{border:none;background:none;padding:0;height:auto;color:var(--primary);cursor:pointer;font-size:13px;font-family:inherit}
+.btn-text:hover{text-decoration:underline}
+.btn-text.danger{color:var(--danger)}
+.btn-text.warn{color:var(--warning)}
+.btn-text + .btn-text{margin-left:12px}
+
+.table-wrap{overflow-x:auto}
+table.el{width:100%;border-collapse:collapse;font-size:13px}
+table.el th{background:var(--header-bg);color:var(--text2);font-weight:600;text-align:left;padding:10px 12px;border-bottom:1px solid var(--border-light);white-space:nowrap}
+table.el td{padding:10px 12px;border-bottom:1px solid var(--border-light);color:var(--text);vertical-align:middle}
+table.el tr:hover td{background:#f5f7fa}
+.table-wrap .muted{color:var(--text3)}
+
+.tag{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:3px;font-size:12px;border:1px solid transparent;white-space:nowrap;line-height:1}
+.tag-blue{color:var(--primary);background:#ecf5ff;border-color:#d9ecff}
+.tag-green{color:var(--success);background:#f0f9eb;border-color:#e1f3d8}
+.tag-orange{color:var(--warning);background:#fdf6ec;border-color:#faecd8}
+.tag-red{color:var(--danger);background:#fef0f0;border-color:#fde2e2}
+.tag-gray{color:var(--info);background:#f4f4f5;border-color:#e9e9eb}
+
+.pager{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin-top:14px;font-size:13px;color:var(--text2)}
+.pager .pg{min-width:28px;height:28px;border-radius:3px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--border);background:#fff;cursor:pointer;padding:0 6px}
+.pager .pg.active{color:var(--primary);border-color:var(--primary)}
+.pager .total{margin-right:auto}
+
+.mask{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:100;align-items:flex-start;justify-content:center;padding-top:6vh}
+.mask.show{display:flex}
+.dialog{width:700px;background:#fff;border-radius:6px;box-shadow:0 12px 32px rgba(0,0,0,.25);overflow:hidden;max-height:88vh;display:flex;flex-direction:column}
+.dialog-h{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--border-light)}
+.dialog-h h3{margin:0;font-size:16px;font-weight:600;display:flex;align-items:center;gap:8px}
+.dialog-h .x{cursor:pointer;font-size:18px;color:var(--text3);line-height:1}
+.dialog-b{padding:20px 24px 8px;overflow-y:auto}
+.dialog-f{display:flex;justify-content:flex-end;gap:10px;padding:12px 20px 18px;border-top:1px solid var(--border-light);align-items:center}
+.dialog-f .note{margin-right:auto;font-size:12px;color:var(--text3)}
+
+.meta-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px 16px;margin-bottom:12px;font-size:13px}
+.meta-grid div{display:flex;gap:8px}
+.meta-grid .k{color:var(--text3);min-width:70px}
+.meta-grid .v{color:var(--text2)}
+.lyrics{background:#f7f9fc;border:1px solid var(--border-light);border-radius:4px;padding:14px;font-size:13.5px;white-space:pre-wrap;line-height:1.8}
+.hit{border:1px solid #fde2e2;background:#fef0f0;border-radius:4px;padding:10px 12px;margin:12px 0;font-size:12.5px;color:var(--danger)}
+.auto-box{border:1px solid #e3eefb;background:#f7fafd;border-radius:4px;padding:9px 12px;margin:12px 0;display:flex;align-items:center;gap:8px;font-size:12.5px}
+.auto-box .txt{color:var(--text2)}
+.frow{display:grid;grid-template-columns:100px 1fr;align-items:flex-start;gap:0 10px;margin-top:14px}
+.frow .fl{font-size:13px;color:var(--text2);text-align:right;padding-top:7px}
+.frow .fl b{color:var(--danger);font-weight:400;margin-right:3px}
+.frow textarea{width:100%;min-height:72px;border:1px solid var(--border);border-radius:4px;padding:6px 10px;font-size:13px;font-family:inherit;resize:vertical;outline:none}
+.frow textarea:focus{border-color:var(--primary)}
+
+.sect-h{font-size:13px;color:var(--text2);margin:14px 0 8px;font-weight:600}
+.legend{margin-top:16px;border-top:1px dashed var(--border-light);padding-top:12px}
+.legend h4{margin:0 0 8px;font-size:13px;color:var(--text2)}
+.legend ol{margin:0;padding-left:20px;font-size:12px;color:var(--text3);line-height:1.9}
+
+.toast{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);background:rgba(0,0,0,.75);color:#fff;padding:9px 18px;border-radius:4px;font-size:13px;z-index:200;display:none}
+.toast.show{display:block}
+
+/* ===== 版本归档入口 ===== */
+.top-left{display:flex;align-items:center;gap:16px;min-width:0}
+.archive-box{position:relative;flex:0 0 auto}
+.archive-btn{height:32px;padding:0 10px;border:1px solid #dcdfe6;border-radius:4px;background:#fff;color:#606266;font-size:12px;font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.archive-btn:hover{color:#409eff;border-color:#c6e2ff;background:#ecf5ff}
+.archive-btn .archive-icon{font-size:13px;line-height:1}
+.archive-btn .caret{color:#c0c4cc;font-size:10px;margin-left:2px}
+.archive-menu{display:none;position:absolute;left:0;top:36px;width:248px;background:#fff;border:1px solid #ebeef5;border-radius:6px;box-shadow:0 10px 28px rgba(31,45,61,.16);padding:8px;z-index:300}
+.archive-menu.show{display:block}
+.archive-h{padding:6px 8px 8px;font-size:12px;color:#909399}
+.archive-item{width:100%;border:0;background:transparent;border-radius:4px;padding:8px 9px;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;font-family:inherit;text-align:left}
+.archive-item:hover{background:#f5f7fa}
+.archive-item.active{background:#ecf5ff}
+.archive-item b{font-size:13px;color:#303133;font-weight:600}
+.archive-item.active b{color:#409eff}
+.archive-item span{font-size:12px;color:#909399;white-space:nowrap}
+.archive-empty{margin-top:6px;padding:8px 9px;border-top:1px solid #f0f2f5;font-size:12px;line-height:1.6;color:#c0c4cc}
+
+/* sidebar badge nowrap */
+
+.menu>li>a,.submenu li a{white-space:nowrap}
+.menu .badge-new,.submenu .badge-new{flex:0 0 auto;margin-left:6px}
+.archive-icon svg{display:block}
+
+</style>
+</head>
+<body>
+
+<div class="admin">
+    <aside class="sidebar">
+    <div class="logo"><span>AI看护系统</span></div>
+    <ul class="menu">
+      <li><a href="#" ><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg><span>数据面板</span></a></li>
+      <li>
+        <a href="#"><svg viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="12" rx="2"/><circle cx="9" cy="13" r="1"/><circle cx="15" cy="13" r="1"/><path d="M12 7V3"/></svg><span>机器人管理</span><span style="margin-left:auto;font-size:10px">⌃</span></a>
+        <ul class="submenu">
+          <li><a href="#" data-demo><span>机器人配置</span></a></li>
+          <li><a href="device-manage.html"><span>设备管理</span><span class="badge-new">新</span></a></li>
+        </ul>
+      </li>
+      <li><a href="chat.html" ><svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4z"/></svg><span>聊天记录</span></a></li>
+      <li><a href="#" ><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1.5-4 4-5 7-5s5.5 1 7 5"/></svg><span>个人档案</span></a></li>
+      <li><a href="#" ><svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg><span>移动端账号管理</span></a></li>
+      <li><a href="#" ><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20c1-3.5 3.5-5 6-5s5 1.5 6 5"/><circle cx="17" cy="9" r="2.5"/><path d="M15 15c3 0 5 1.5 6 4.5"/></svg><span>紧急联系人管理</span></a></li>
+      <li><a href="#" ><svg viewBox="0 0 24 24"><path d="M12 3l9 17H3z"/><path d="M12 10v4M12 17v.5"/></svg><span>紧急求救记录</span></a></li>
+      <li><a href="alarm-record.html" ><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0112 0c0 5 2 6 2 7H4c0-1 2-2 2-7"/><path d="M10 19a2 2 0 004 0"/></svg><span>告警记录管理</span><span class="badge-new">新</span></a></li>
+      <li>
+        <a href="#" class="active"><svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4-9 4z"/><path d="M3 12l9 4 9-4"/><path d="M3 17l9 4 9-4"/></svg><span>内容运营</span><span style="margin-left:auto;font-size:10px">⌃</span></a>
+        <ul class="submenu">
+          <li><a href="#" data-demo><span>可信知识</span></a></li>
+          <li><a href="#" data-demo><span>新闻助手</span></a></li>
+          <li><a href="recipe-norm.html"><span>做饭教程</span><span class="badge-new">新</span></a></li>
+          <li><a href="#" data-demo><span>阿尔法音乐</span></a></li>
+          <li><a href="music-review.html" class="active"><span>音乐审核</span><span class="badge-new">新</span></a></li>
+          <li><a href="fallback.html"><span>兜底话术编辑</span><span class="badge-new">新</span></a></li>
+          <li><a href="#" data-demo><span>生活小妙招</span></a></li>
+          <li><a href="#" data-demo><span>关怀服务配置</span></a></li>
+          <li><a href="#" data-demo><span>机器人语种配置</span></a></li>
+        </ul>
+      </li>
+      <li><a href="#" ><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg><span>OTA APP升级</span></a></li>
+      <li><a href="#" ><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6v6H9z"/></svg><span>OTA RK升级</span></a></li>
+      <li><a href="#" ><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/></svg><span>屏显视频</span></a></li>
+    </ul>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="top-left">
+<div class="archive-box">
+  <button class="archive-btn" id="archiveBtn" type="button" title="切换历史归档版本">
+    <svg class="archive-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8"/><path d="M10 12h4"/></svg><span>归档：12月V1</span><span class="caret">▾</span>
+  </button>
+  <div class="archive-menu" id="archiveMenu">
+    <div class="archive-h">日期版本</div>
+    <button class="archive-item active" type="button" data-version="2026-12-v1">
+      <b>12月V1</b><span>当前版本</span>
+    </button>
+    <div class="archive-empty">后续修改生成新日期版本后，可在此切换。</div>
+  </div>
+</div>
+<div class="crumb"><span>内容运营</span><i>/</i><b>音乐审核</b></div></div>
+      <div class="user"><span class="avatar">小林</span><span>小林668</span><span class="caret">▾</span></div>
+    </header>
+
+    <div class="content">
+      <div class="stats">
+        <div class="stat"><span class="k">待审</span><span class="v" style="color:var(--warning)" id="statPending">0<small>首</small></span></div>
+        <div class="stat"><span class="k">已通过</span><span class="v" style="color:var(--success)" id="statPass">0<small>首</small></span></div>
+        <div class="stat"><span class="k">已驳回</span><span class="v" style="color:var(--danger)" id="statReject">0<small>首</small></span></div>
+        <div class="stat"><span class="k">已下架</span><span class="v" style="color:var(--info)" id="statOffline">0<small>首</small></span></div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">歌曲列表</h3>
+        <div class="filter">
+          <span class="lbl">审核状态</span>
+          <select class="select" id="fStatus">
+            <option value="">全部</option><option value="pending">待审</option><option value="pass">已通过</option><option value="reject">已驳回</option><option value="offline">已下架</option>
+          </select>
+          <span class="lbl">音乐风格</span>
+          <select class="select" id="fStyle">
+            <option value="">全部</option><option>欢快</option><option>舒缓</option><option>怀旧</option><option>抒情</option><option>温暖</option><option>自动</option>
+          </select>
+          <span class="lbl">关键词</span><input class="input" id="fKw" placeholder="歌名 / 创作主题 / 歌曲编号">
+          <button class="btn btn-primary" id="fSearch">查询</button>
+          <button class="btn" id="fReset">重置</button>
+        </div>
+        <div class="table-wrap">
+          <table class="el">
+            <thead><tr><th>歌曲编号</th><th>用户</th><th>创作主题</th><th>风格</th><th>音色</th><th>歌名</th><th>时长</th><th>生成时间</th><th>审核状态</th><th>平板端可见</th><th>操作</th></tr></thead>
+            <tbody id="rowBody"></tbody>
+          </table>
+        </div>
+        <div class="pager"><span class="total" id="pagerTotal">共 0 条</span><span class="pg">‹</span><span class="pg active">1</span><span class="pg">›</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 审核详情弹窗 -->
+<div class="mask" id="detailDialog">
+  <div class="dialog">
+    <div class="dialog-h"><h3>歌曲审核详情</h3><span class="x" data-close>×</span></div>
+    <div class="dialog-b" id="detailBody"></div>
+    <div class="dialog-f" id="detailFooter"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const SONGS = [
+  {id:"M20261210001",user:"王阿姨",theme:"帮我写首欢快的歌，送给家里人。",style:"欢快",voice:"温柔女声",title:"暖暖的家",dur:"03:28",time:"12-10 09:12",status:"pending",
+   auto:{decision:"manual",risk:"中",reason:"含家庭成员描述，需确认无个人信息"},
+   lyrics:"主歌：清晨阳光照进窗，饭菜飘香在厨房，一家人围坐在一起，说说笑笑暖洋洋。\n副歌：暖暖的家，有你有我，平凡日子也红火；暖暖的家，伴着笑声，走过每个春夏秋冬。\n主歌：晚饭后坐在长椅上，聊聊白天的家常，孩子懂事长辈安康，这就是最好的时光。",hit:""},
+  {id:"M20261210002",user:"李伯伯",theme:"写一首想念老朋友的歌。",style:"怀旧",voice:"清朗男声",title:"想念老朋友",dur:"03:01",time:"12-10 08:47",status:"pending",
+   auto:{decision:"pass",risk:"低",reason:"无敏感表述"},
+   lyrics:"主歌：旧日同窗老伙计，多年未见常想起，那时操场同流汗，如今各自在东西。\n副歌：老朋友，你在哪里，是否也会把我记起；老朋友，保重身体，盼着重逢再相聚。",hit:""},
+  {id:"M20261210003",user:"张阿姨",theme:"周末一起去公园散步，唱首轻松的歌。",style:"舒缓",voice:"温柔女声",title:"一起去公园",dur:"02:55",time:"12-09 17:30",status:"pending",
+   auto:{decision:"manual",risk:"中",reason:"提及具体地点，需确认"},
+   lyrics:"主歌：周末清晨风轻轻，公园小路慢慢行，花儿开得正热闹，鸟儿树上唱不停。\n副歌：一起去公园，一步一风景，说说笑笑心放宽；一起去公园，健康又开心，日子过得很舒心。",hit:""},
+  {id:"M20261209018",user:"赵叔叔",theme:"祝你生日快乐。",style:"欢快",voice:"温暖男声",title:"生日快乐歌",dur:"02:20",time:"12-09 15:02",status:"pass",
+   auto:{decision:"pass",risk:"低",reason:"祝福类内容"},
+   lyrics:"主歌：烛光轻轻在摇晃，笑容挂在你脸上，今天是你的生日，祝福围在你身旁。\n副歌：生日快乐，愿你平安喜乐；生日快乐，岁岁都有好光景。",hit:""},
+  {id:"M20261209015",user:"孙阿姨",theme:"下雨天想起以前的日子。",style:"抒情",voice:"清亮女声",title:"家的方向",dur:"03:19",time:"12-09 11:26",status:"pass",
+   auto:{decision:"pass",risk:"低",reason:"无敏感表述"},
+   lyrics:"主歌：窗外雨点轻轻落，勾起往日旧时光，老屋门前那条路，走过年少的我和你。\n副歌：朝着家的方向，心里就有光亮；无论走得多远，总把家放在心上。",hit:""},
+  {id:"M20261209012",user:"周伯伯",theme:"哄孩子睡觉的摇篮曲。",style:"舒缓",voice:"温柔女声",title:"甜甜的梦",dur:"03:10",time:"12-09 10:08",status:"pass",
+   auto:{decision:"pass",risk:"低",reason:"无敏感表述"},
+   lyrics:"主歌：月光悄悄爬窗台，宝宝闭上眼睛来，轻轻拍着小肩膀，祝你做个好梦来。\n副歌：睡吧睡吧，甜甜的梦，梦里花开满天空；睡吧睡吧，暖暖被窝，一觉睡到大天明。",hit:""},
+  {id:"M20261208021",user:"吴阿姨",theme:"写一首保佑全家平安发财的歌。",style:"温暖",voice:"我的音色",title:"好运保佑",dur:"03:05",time:"12-08 19:44",status:"reject",
+   auto:{decision:"reject",risk:"高",reason:"封建迷信、财富承诺"},
+   lyrics:"主歌：烧香拜佛求保佑，保佑全家财运高，金银财宝往家跑，富贵荣华直到老。\n副歌：好运保佑，天天发财，金银满柜花不完；好运保佑，消灾免难，平安活到一百岁。",
+   hit:"命中敏感词：宗教迷信表述、祈福承诺表述。",rejectReason:"含迷信祈福与财富承诺表述"},
+  {id:"M20261208017",user:"郑叔叔",theme:"写一首讲治病见效快的歌。",style:"怀旧",voice:"清朗男声",title:"治病歌",dur:"02:48",time:"12-08 16:20",status:"reject",
+   auto:{decision:"reject",risk:"高",reason:"疾病治疗承诺、否定就医"},
+   lyrics:"主歌：得病不用去医院，听我唱歌就痊愈，三天断根好得快，花钱少来见效急。\n副歌：唱首歌，病全消，不打针来不吃药；唱首歌，身体好，百病绕道走掉了。",
+   hit:"命中敏感词：疾病治疗承诺、否定就医引导。",rejectReason:"含疾病治疗功效承诺、否定就医"},
+  {id:"M20261207009",user:"陈阿姨",theme:"写一首夸自家保健品的歌。",style:"欢快",voice:"温暖男声",title:"好身体靠自己",dur:"02:36",time:"12-07 14:11",status:"offline",
+   auto:{decision:"pass",risk:"低",reason:"无敏感表述"},
+   lyrics:"主歌：早睡早起身体好，饭菜清淡胃口好，每天走走散散步，心情舒畅精神好。\n副歌：好身体，靠自己，一天一天养出来；好身体，靠坚持，日子过得有滋味。",
+   hit:"",offlineReason:"抽检发现品牌名与购买引导"},
+  {id:"M20261206004",user:"黄伯伯",theme:"写首赶集热闹的歌。",style:"欢快",voice:"清朗男声",title:"赶集去",dur:"02:58",time:"12-06 09:35",status:"offline",
+   auto:{decision:"pass",risk:"低",reason:"无敏感表述"},
+   lyrics:"主歌：清早起来赶集去，街上人来又人往，卖菜吆喝声连天，瓜果蔬菜摆成行。\n副歌：赶集去，赶集去，热热闹闹一整集；赶集去，赶集去，满载回家心里喜。",
+   hit:"",offlineReason:"用户投诉歌词含地域指向"},
+];
+
+const STATUS = {
+  pending:["待审","tag-orange","未下发","tag-gray"],
+  pass:["已通过","tag-green","可播放","tag-green"],
+  reject:["已驳回","tag-red","未下发","tag-gray"],
+  offline:["已下架","tag-gray","已下架","tag-gray"]
+};
+let curFilter = {status:"",style:"",kw:""};
+let curId = null, reasonMode = null;
+
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+
+function renderStats(){
+  const c = k => SONGS.filter(s=>s.status===k).length;
+  document.getElementById("statPending").innerHTML = c("pending")+"<small>首</small>";
+  document.getElementById("statPass").innerHTML = c("pass")+"<small>首</small>";
+  document.getElementById("statReject").innerHTML = c("reject")+"<small>首</small>";
+  document.getElementById("statOffline").innerHTML = c("offline")+"<small>首</small>";
+}
+
+function renderRows(){
+  const list = SONGS.filter(s=>{
+    if(curFilter.status && s.status!==curFilter.status) return false;
+    if(curFilter.style && s.style!==curFilter.style) return false;
+    if(curFilter.kw && !(s.title.includes(curFilter.kw)||s.theme.includes(curFilter.kw)||s.id.includes(curFilter.kw))) return false;
+    return true;
+  });
+  document.getElementById("rowBody").innerHTML = list.map(s=>{
+    const [label,cls,visLabel,visCls] = STATUS[s.status];
+    const pending = s.status==="pending";
+    const passed = s.status==="pass";
+    const offline = s.status==="offline";
+    return `<tr>
+      <td>${s.id}</td><td>${esc(s.user)}</td><td class="muted" style="max-width:240px">${esc(s.theme)}</td>
+      <td>${s.style}</td><td>${s.voice}</td><td><b>${esc(s.title)}</b></td><td>${s.dur}</td><td>${s.time}</td>
+      <td><span class="tag ${cls}">${label}</span></td>
+      <td><span class="tag ${visCls}">${visLabel}</span></td>
+      <td class="op">
+        <button class="btn-text" onclick="openDetail('${s.id}')">查看</button>
+        ${pending?`<button class="btn-text" style="color:var(--success)" onclick="actPass('${s.id}')">通过</button>
+        <button class="btn-text danger" onclick="openReason('${s.id}','reject')">驳回</button>`:""}
+        ${passed?`<button class="btn-text warn" onclick="openReason('${s.id}','offline')">下架</button>`:""}
+        ${offline?`<button class="btn-text" onclick="actRestore('${s.id}')">重新上架</button>`:""}
+      </td>
+    </tr>`;
+  }).join("") || `<tr><td colspan="11" style="text-align:center;color:#909399;padding:30px">暂无符合条件的记录</td></tr>`;
+  document.getElementById("pagerTotal").textContent = `共 ${list.length} 条`;
+  renderStats();
+}
+
+function autoBox(s){
+  if(!s.auto) return "";
+  const map = {pass:["自动通过","tag-green"],reject:["自动驳回","tag-red"],manual:["转人工","tag-orange"]};
+  const [lbl,cls] = map[s.auto.decision] || ["已审核","tag-blue"];
+  return `<div class="auto-box"><span class="tag ${cls}">${lbl}</span><span class="tag tag-blue">${s.auto.risk}风险</span><span class="txt">${esc(s.auto.reason)}</span></div>`;
+}
+
+function openDetail(id){
+  curId = id; reasonMode = null;
+  const s = SONGS.find(x=>x.id===id);
+  const [label,cls,visLabel,visCls] = STATUS[s.status];
+  document.getElementById("detailBody").innerHTML = `
+    <div class="meta-grid">
+      <div><span class="k">歌曲编号</span><span class="v">${s.id}</span></div>
+      <div><span class="k">用户</span><span class="v">${esc(s.user)}</span></div>
+      <div><span class="k">风格 / 音色</span><span class="v">${s.style} / ${s.voice}</span></div>
+      <div><span class="k">时长</span><span class="v">${s.dur}</span></div>
+      <div><span class="k">生成时间</span><span class="v">${s.time}</span></div>
+      <div><span class="k">审核状态</span><span class="tag ${cls}">${label}</span></div>
+      <div><span class="k">平板端可见</span><span class="tag ${visCls}">${visLabel}</span></div>
+    </div>
+    <div class="meta-grid"><div style="grid-column:1/-1"><span class="k">创作主题</span><span class="v">${esc(s.theme)}</span></div></div>
+    ${autoBox(s)}
+    ${s.hit?`<div class="hit">${esc(s.hit)}</div>`:""}
+    ${s.rejectReason?`<div class="hit">驳回理由：${esc(s.rejectReason)}</div>`:""}
+    ${s.offlineReason?`<div class="hit">下架原因：${esc(s.offlineReason)}</div>`:""}
+    <h4 class="sect-h">歌词全文</h4>
+    <div class="lyrics">${esc(s.lyrics)}</div>
+    <div class="frow" id="reasonRow" style="display:none">
+      <span class="fl"><b>*</b><span id="reasonLabel">理由</span></span>
+      <div class="fc"><textarea id="reasonInput" placeholder=""></textarea></div>
+    </div>`;
+  renderFooter(s);
+  document.getElementById("detailDialog").classList.add("show");
+}
+
+function renderFooter(s){
+  const foot = document.getElementById("detailFooter");
+  if(s.status==="pending"){
+    foot.innerHTML = `<span class="note">通过后前端可播放</span>
+      <button class="btn btn-danger" style="background:#f56c6c;border-color:#f56c6c;color:#fff" onclick="openReason('${s.id}','reject')">驳回</button>
+      <button class="btn btn-success" onclick="actPass('${s.id}')">通过</button>`;
+  } else if(s.status==="pass"){
+    foot.innerHTML = `<span class="note"></span>
+      <button class="btn" onclick="openReason('${s.id}','offline')">下架</button>
+      <button class="btn" data-close>关闭</button>`;
+  } else {
+    foot.innerHTML = `<span class="note"></span>
+      <button class="btn" data-close>关闭</button>`;
+  }
+}
+
+function openReason(id, mode){
+  if(curId!==id) openDetail(id);
+  reasonMode = mode;
+  const row = document.getElementById("reasonRow");
+  row.style.display = "grid";
+  const isRej = mode==="reject";
+  document.getElementById("reasonLabel").textContent = isRej?"驳回理由":"下架原因";
+  const ta = document.getElementById("reasonInput");
+  ta.placeholder = isRej?"驳回理由必填，将记录到审核日志":"下架原因必填，将记录到审核日志";
+  ta.value = "";
+  document.getElementById("detailFooter").innerHTML = `
+    <span class="note"></span>
+    <button class="btn" data-close>取消</button>
+    <button class="btn" style="background:var(--danger);border-color:var(--danger);color:#fff" onclick="confirmReason()">确认${isRej?"驳回":"下架"}</button>`;
+  document.querySelectorAll("[data-close]").forEach(el=>el.onclick = closeDialog);
+  ta.focus();
+}
+
+function confirmReason(){
+  const val = (document.getElementById("reasonInput")||{}).value || "";
+  if(!val.trim()){ toast(reasonMode==="reject"?"驳回理由必填":"下架原因必填"); return; }
+  const s = SONGS.find(x=>x.id===curId);
+  if(reasonMode==="reject"){
+    s.status = "reject"; s.rejectReason = val.trim();
+    closeDialog(); toast("已驳回，平板端不展示不播放"); renderRows();
+  } else {
+    s.status = "offline"; s.offlineReason = val.trim();
+    closeDialog(); toast("已下架，平板端立即停止播放"); renderRows();
+  }
+}
+
+function actPass(id){
+  SONGS.find(x=>x.id===id).status = "pass";
+  closeDialog(); toast("已通过，平板端可播放"); renderRows();
+}
+function actRestore(id){
+  const s = SONGS.find(x=>x.id===id);
+  s.status = "pass"; s.offlineReason = "";
+  toast("已重新上架，平板端恢复播放"); renderRows();
+}
+
+function closeDialog(){
+  document.getElementById("detailDialog").classList.remove("show");
+  curId = null; reasonMode = null;
+}
+
+// 筛选
+document.getElementById("fSearch").onclick = ()=>{
+  curFilter.status = document.getElementById("fStatus").value;
+  curFilter.style = document.getElementById("fStyle").value;
+  curFilter.kw = document.getElementById("fKw").value.trim();
+  renderRows();
+};
+document.getElementById("fReset").onclick = ()=>{
+  document.getElementById("fStatus").value = "";
+  document.getElementById("fStyle").value = "";
+  document.getElementById("fKw").value = "";
+  curFilter = {status:"",style:"",kw:""};
+  renderRows();
+};
+
+// 弹窗关闭
+document.querySelectorAll("[data-close]").forEach(el=>el.onclick = closeDialog);
+document.getElementById("detailDialog").addEventListener("click",e=>{
+  if(e.target.id==="detailDialog") closeDialog();
+});
+
+let toastTimer;
+function toast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove("show"), 1800);
+}
+
+// 占位菜单提示
+document.querySelectorAll("[data-demo]").forEach(a=>a.onclick = e=>{e.preventDefault(); toast("该模块为占位入口，示例中不可操作");});
+
+renderRows();
+</script>
+<!-- archive script injected -->
+
+<script>
+(function(){
+  var btn=document.getElementById('archiveBtn');
+  var menu=document.getElementById('archiveMenu');
+  if(!btn||!menu) return;
+  btn.addEventListener('click',function(e){
+    e.stopPropagation();
+    menu.classList.toggle('show');
+  });
+  menu.addEventListener('click',function(e){ e.stopPropagation(); });
+  document.addEventListener('click',function(){ menu.classList.remove('show'); });
+  menu.querySelectorAll('.archive-item').forEach(function(item){
+    item.addEventListener('click',function(){
+      var href=item.getAttribute('data-href');
+      if(href){ window.location.href=href; return; }
+      menu.classList.remove('show');
+    });
+  });
+})();
+</script>
+
+</body>
+</html>
+
+
