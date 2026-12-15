@@ -241,7 +241,7 @@ Care.close()
  function b(x,y,w,h,name,k,swap=false){
  let el=document.createElement('button');el.title=name;el.setAttribute('aria-label',name);el.style.cssText='left:'+x/2+'%;top:'+y/2+'cqw;width:'+w/2+'%;height:'+h/2+'cqw'
  el.onclick=()=>typeof k==='number'?go(k,swap):k();sheet.append(el);return el}
- function sw(x,y,w,h,name){let id=n+name;states[id]??=true;let el=b(x,y,w,h,name,()=>{states[id]=!states[id];paint()});function paint(){el.className=states[id]?'sw':'sw off';el.setAttribute('aria-pressed',states[id])}paint()}
+ function sw(x,y,w,h,name){let id=n+name;const pref=[41,42,43].includes(n)?Care.careSwitch(id):null;states[id]=pref?pref.get():(states[id]??true);let el=b(x,y,w,h,name,()=>{if(pref)pref.toggle();states[id]=!states[id];paint()});function paint(){el.className=states[id]?'sw':'sw off';el.setAttribute('aria-pressed',states[id])}paint()}
  function later(next,ms){delay=setTimeout(()=>go(next,true),ms)}
  function rows(ids,t,dy,names){ids.forEach((k,i)=>b(6,t+i*dy,188,dy-2,names[i],k))}
  function voiceAssistant(){menu('模拟语音指令',[['小林，陪我聊聊天',138],['小林，帮我拍张照',113],['小林，播放音乐',142],['小林，打开智能陪护',63]])}
@@ -256,11 +256,10 @@ Care.close()
  extras(n,b,sw)
  if(n===41){sw(157,73,26,16,'主动关怀');rows([42,43,47],112,58,['分场景开关','免打扰时段','关怀记录'])}
  if(n===42)for(let i=0;i<8;i++)sw(162,59+i*27.55,22,13,'场景'+i)
- if(n===43){sw(164,56,22,13,'午休');sw(164,158,22,13,'夜间')}
+ if(n===43){sw(164,56,22,13,'午休');sw(164,158,22,13,'夜间');Care.quietHours(b)}
  if(n===29){sw(167,44,21,13,'无线网络');b(60,250,80,35,'刷新',()=>say('模拟网络已刷新'))}
  if(n===6)for(let i=0;i<3;i++)sw(164,118+i*62,23,13,'自动呼叫'+i)
- if(n===65){
- for(let i=0;i<4;i++){let key='reminder'+i;let btn=b(150,131+i*49.5,38,14,'确认收到',()=>{states[key]=true;paint()});function paint(){if(states[key]){btn.textContent='已确认';btn.style.cssText+=';background:#daf9eb;color:#087954';let badge=b(11,133+i*49.5,26,12,'已确认',()=>say('已确认'));badge.textContent='已确认';badge.style.cssText+=';background:#daf9eb;color:#087954'}}paint()}}
+ if(n===65)Care.tabletReminders()
  if(n===83){[75,76].forEach((k,i)=>b(8,127+i*72,90,21,'编辑资料',()=>menu('编辑资料',[['用户信息',k],['体征阈值',86]])));b(7,81,140,40,'用户详情',75)}
 
  if(n>=86&&n<=89){

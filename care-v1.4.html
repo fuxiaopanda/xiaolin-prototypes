@@ -86,7 +86,7 @@ function show(name,body,prev=repaint){
 }
 function confirmIt(name,s,fn,prev){show(name,()=>box(s)+wide('确认',fn)+btn('取消',prev,'wide'),prev)}
 function scope(){
- return flex(btn(current()?.name||'绑定设备',devices,'pill')+btn((pad?'登录 · ':'查看 · ')+(person()?.name||'选择用户')+' ⌄',users,'pill'))+hint(pad?'被监护人 · 仅管理本人资料及名单':admin()?'设备管理员':'非管理员 · 紧急联系人 · 仅查看')
+ return flex(btn(current()?.name||'绑定设备',devices,'pill')+btn((pad?'登录 · ':'查看 · ')+(person()?.name||'选择用户')+' ⌄',users,'pill'))+hint(pad?'当前登录 · 本人资料':admin()?'设备管理员':'非管理员 · 紧急联系人 · 仅查看')
 }
 function devices(){
  show(pad?'模拟平板登录':'切换设备',()=>hint(pad?'选择要模拟的机器人，再切换登录用户。':'切换设备仅影响 App 的查看范围。')+D.devs.map(d=>box(flex(info(d.name,code(d)+' · '+(d.admin?'设备管理员':'非管理员'))+btn(d===current()?'当前设备':'切换',()=>{D[pad?'pad':'app']=d.id;save();pad?users():exit()},d===current()?'primary':''))+(d.admin&&!pad?line(flex(btn('改名',()=>rename(d))+btn('移除设备',()=>removeDevice(d),'danger'))):''))).join('')+(!pad&&(admin()||!D.devs.length)?wide('扫码绑定设备',()=>bind()):'')+(!D.devs.length&&!pad?btn('添加紧急联系人',()=>bind(true),'wide'):'')+btn('恢复演示数据',()=>confirmIt('恢复演示数据','将重置此浏览器中的演示记录和用户设置。',()=>{D=seed();save();D=read();save();exit()},devices),'wide'))
@@ -219,7 +219,7 @@ function hardware(){
  const ok=online(p,s),h=instrument(p,s)
  return box(flex(avatar(({'智能手表':'表','血压计':'压','血氧仪':'氧','体温计':'温','血糖仪':'糖'})[s.split(' ')[0]]||'设')+info(s,ok?'已连接 · '+current().name:'已绑定 · 待连接')+btn('详情',()=>health(p,s,hardware)))+
  (!ok?line(pad?wide('连接设备',()=>connect(s)):hint('请在 '+short(current())+' 上登录 '+short(p)+'，进入设备管理完成连接。')):'')+
- (admin()?line(flex(info(h.rows.length+' 条记录')+btn('解绑',()=>confirmIt('解绑设备','将断开 '+esc(s)+'，历史数据保留在 '+short(p)+' 名下。',()=>{h.robot=null;p.hw=p.hw.filter(v=>v!==s);save();hardware()},hardware),'danger'))):''))
+ (write()?line(flex(info(h.rows.length+' 条记录')+btn('解绑',()=>confirmIt('解绑设备','将断开 '+esc(s)+'，历史数据保留在 '+short(p)+' 名下。',()=>{h.robot=null;p.hw=p.hw.filter(v=>v!==s);save();hardware()},hardware),'danger'))):''))
  }).join('')||box(info('尚未添加智能硬件',write()?'添加后可在这里查看连接状态和测量记录。':'请联系设备管理员添加。')))+
  (write()?wide('＋ 添加智能硬件',addHardware):'')+btn('健康监测',()=>health(),'wide')+(!pad?btn('查看机器人列表',devices,'wide'):''))
 }
@@ -276,6 +276,102 @@ function health(p=person(),selected,prev=repaint){
  hint(rows.length===1?'已有 1 次测量，先看看本次结果。':rows.length===2?'再测 1 次即可查看变化趋势。':'已同步 '+rows.length+' 次测量')+
  measures(s).map(k=>last.values[k]==null?'':box(flex(info(metrics[k][0],metrics[k][1])+'<b class="big">'+esc(last.values[k])+'</b>'+btn('记录',()=>history(k)))+trend(k))).join('')),prev)
 }
+function tabletReminders(){
+ const p=person()
+ if(!p)return users()
+ const tasks=p.tasks??=(p.id===1?[{name:'早餐',time:'08:00',on:true}]:[])
+ let filter=0
+ const header=document.createElement('div')
+ header.className='reminderBody'
+ sheet.append(header)
+ const search=document.createElement('input')
+ search.placeholder='搜索提醒事项';search.type='search';search.setAttribute('aria-label','搜索提醒事项')
+ search.className='reminderSearch';sheet.append(search)
+ const add=document.createElement('button')
+ add.className='reminderAdd';add.setAttribute('aria-label','添加提醒');add.onclick=()=>editor();sheet.append(add)
+ const today=()=>new Date().toLocaleDateString('sv-SE')
+ const done=t=>t.confirmed===today()
+ function draw(){
+  header.replaceChildren()
+  const el=(parent,tag,label,style='')=>{
+   const item=document.createElement(tag);item.className=style;item.textContent=label;parent.append(item);return item
+  }
+  const tabs=el(header,'div','','rtabs')
+  ;['今日事项','已确认','待确认'].forEach((s,i)=>{
+   const button=el(tabs,'button',s,filter===i?'active':'')
+   button.onclick=()=>{filter=i;draw()}
+  })
+  const matches=tasks.filter(t=>t.name.includes(search.value.trim())&&(!filter||done(t)===(filter===1)))
+  el(header,'h3',p.name+' · '+matches.length+' 项提醒')
+  if(!matches.length)el(header,'p',search.value?'没有匹配的提醒':'暂无提醒')
+  for(const task of matches){
+   const row=el(header,'div','','ritem')
+   el(row,'strong',task.name)
+   el(row,'button','编辑').onclick=()=>editor(task)
+   el(row,'small',task.time+'　·　'+(task.repeat||'每天')+(task.on?'':'　·　已关闭'))
+   el(row,'span',done(task)?'已确认':'待确认',done(task)?'ok':'')
+   const confirm=el(row,'button',done(task)?'已确认':'确认收到','active')
+   confirm.disabled=done(task)
+   confirm.onclick=()=>{task.confirmed=today();save();draw()}
+  }
+ }
+ search.oninput=draw;draw()
+ function editor(task){
+  const a=art(task?'ref66':'ref64',draw)
+  const time=a.field('提醒时间',task?.time||'10:30',7,44,86,18);time.type='time'
+  const repeat=a.place('select',8,67,84,6.3);repeat.setAttribute('aria-label','重复周期')
+  for(const name of ['每天','今天','工作日','周末'])repeat.add(new Option(name,name,false,name===task?.repeat))
+  const input=a.field('提醒内容',task?.name||'',7,78,86,10,24);input.placeholder='请输入待提醒的事件'
+  a.hit('取消',6,89,43,9,draw)
+  const submit=a.hit('确认',50,89,44,9,()=>{
+   const updated={name:input.value.trim(),time:time.value,repeat:repeat.value,on:task?.on??true}
+   if(task)Object.assign(task,updated,{confirmed:null})
+   else tasks.push(updated)
+   save();search.value='';filter=0;draw()
+  })
+  const saveTask=submit.onclick
+  submit.onclick=()=>input.value.trim()&&time.value?saveTask():say('请填写时间和提醒内容')
+  if(task){
+   a.text('编辑提醒事件',27,33,46,6,'rtitle')
+   a.hit('删除',78,32,18,8,()=>{
+    const dialog=art('ref67',draw)
+    dialog.hit('取消',10,56,38,11,draw)
+    dialog.hit('确认删除',50,56,38,11,()=>{tasks.splice(tasks.indexOf(task),1);save();draw()})
+   })
+  }
+ }
+}
+function careSwitch(key){
+ const p=person();if(!p)return null
+ const prefs=p.carePrefs??={}
+ return {get:()=>prefs[key]??true,toggle:()=>{prefs[key]=!(prefs[key]??true);save()}}
+}
+function quietHours(b){
+ const p=person();if(!p)return
+ const hours=p.hours??=[['12:30','14:00','每天'],['22:30','06:30','每天']]
+ const labels=['午休','夜间']
+ hours.forEach(([start,end,repeat],i)=>{
+  function edit(){
+   const a=art('ref44',()=>{})
+   a.text(labels[i]+'设置',31,27,38,6,'rtitle')
+   const from=a.field('开始时间',start,9,42,38,6.5),to=a.field('结束时间',end,52,42,38,6.5)
+   from.type=to.type='time'
+   const cycle=a.place('select',8,56,84,11);cycle.setAttribute('aria-label','重复周期')
+   for(const v of ['每天','工作日','周末'])cycle.add(new Option(v,v,false,v===repeat))
+   a.hit('关闭',77,25,16,10,()=>{})
+   const confirm=a.hit('确定',9,67,82,8,()=>{hours[i]=[from.value,to.value,cycle.value];save();go(43,true)})
+   const apply=confirm.onclick
+   confirm.onclick=()=>from.value&&to.value&&from.value!==to.value?apply():say('请选择不同的开始和结束时间')
+  }
+  const button=b(11,76+i*101,178,66,labels[i]+'时段设置',edit)
+  button.className='quietTime'
+  button.innerHTML='<span>开始时间<b>'+esc(start)+'</b></span><span>结束时间<b>'+(end<start?'次日':'')+esc(end)+'</b></span><span>重复周期　'+esc(repeat)+'　›</span>'
+ })
+ for(let i=0;i<2;i++){
+  const btn=b(7,267+i*38,188,35,['时段内不发起','免打扰结束后顺延'][i],()=>{p.defer=!!i;save();go(43,true)})
+  btn.innerHTML='<span class="quietDot '+(!!p.defer===!!i?'chosen':'')+'"></span>'
+ }
+}
 function reminders(){
  const p=person();if(!p)return users()
  p.tasks??=p.id===1?[{name:'早餐',time:'08:00',on:true}]:[]
@@ -283,7 +379,7 @@ function reminders(){
  show('智能提醒',()=>scope()+(tasks.map((t,i)=>box(flex(info(t.name,'每天 '+t.time)+btn(t.on?'已开启':'已关闭',()=>{t.on=!t.on;save();reminders()},t.on?'primary':'')+btn('编辑',()=>edit(i))))).join('')||box('暂无提醒'))+wide('添加提醒',()=>edit(tasks.length)))
  function edit(i){
  const t=tasks[i]
- show('智能提醒',()=>box(input('task','提醒内容',t?.name||'')+'<label>每天提醒时间<input type="time" id="time" value="'+(t?.time||'08:00')+'"></label>')+wide('保存',()=>{if(!value('task')||!value('time'))return err('请填写内容与时间');tasks[i]={name:value('task'),time:value('time'),on:t?.on??true};save();reminders()})+(t?btn('删除提醒',()=>{tasks.splice(i,1);save();reminders()},'wide danger'):''),reminders)
+ show('智能提醒',()=>box(input('task','提醒内容',t?.name||'')+'<label>每天提醒时间<input type="time" id="time" value="'+(t?.time||'08:00')+'"></label>')+wide('保存',()=>{if(!value('task')||!value('time'))return err('请填写内容与时间');tasks[i]={...t,name:value('task'),time:value('time'),on:t?.on??true};save();reminders()})+(t?btn('删除提醒',()=>{tasks.splice(i,1);save();reminders()},'wide danger'):''),reminders)
  }
 }
 function alarms(){
@@ -371,13 +467,13 @@ function mount(n,b){
  link('呼叫记录',()=>records());link('记录查询',()=>{if(!p)return users();go(138)})
  if(n===273){link('舌诊',()=>tongue());link('互联网医院',()=>show('互联网医院',()=>box('互联网医院服务入口 · 演示环境')+wide('舌诊',()=>tongue())))}
  }
- if(n===63){link('智能提醒',null,true);link('紧急联系人',contacts);link('通话聊天',calls);link('用户管理',()=>p?profile(p):users())}
+ if(n===63){link('紧急联系人',contacts);link('通话聊天',calls);link('用户管理',()=>p?profile(p):users())}
  if(n===52){
  const pair=b(0,646,200,106,'下载 App · 设备绑定码',()=>codes())
  const id=D.devs.find(d=>d.id===D.setup?.id)?.id||nextRobot()
  pair.className='pair'
  pair.innerHTML='<span>'+qr('app')+'App 下载码</span><span>'+qr('robot',id)+'设备绑定码</span>'
- link('主动关怀设置',null,true);chip(b,111,60,78,23,'设备管理',hardware)}
+ chip(b,111,60,78,23,'设备管理',hardware)}
  if(n===138){link('更多记录',()=>show('本人记录',()=>wide('紧急呼救记录',()=>records(true))+btn('日常通话',()=>records(),'wide')+btn('健康监测',()=>health(),'wide')));chip(b,66,35,68,14,label+' · 聊天示例',users)}
  if(n===89)link('确定保存',()=>{if(p){p.oxygen=94;save()}stack.pop();back();say(label+' · 模拟保存成功')})
  return
@@ -461,6 +557,6 @@ function sync(){
  if(document.querySelector('#care header span')?.textContent==='健康监测'&&person())return health(person(),selectedDevice)
  if(!call&&(!pad||page<208||page>226)){close();go(page,pad?true:1)}
 }
-return {startSetup,diagram,scopeId:()=>person()?.id||0,mount,close,back:()=>{if(route){route();return true}return false},tongueScreen,users,health,devices}
+return {careSwitch,quietHours,tabletReminders,startSetup,diagram,scopeId:()=>person()?.id||0,mount,close,back:()=>{if(route){route();return true}return false},tongueScreen,users,health,devices}
 })()
 </script>
