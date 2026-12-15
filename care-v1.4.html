@@ -68,7 +68,7 @@ const current=()=>D.devs.find(d=>d.id===(pad?D.pad:D.app)),members=d=>D.people.f
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const short=p=>esc(p?.name||'未选择'),code=d=>'XL-2026-'+String(d?.id||0).padStart(4,'0')
 const q=s=>document.querySelector('#care '+s)
-function close(){clearTimeout(callTimer);document.getElementById('care')?.remove();route=null;actions=[]}
+function close(){setupPage=null;clearTimeout(callTimer);document.getElementById('care')?.remove();route=null;actions=[]}
 function repaint(){close();go(page,pad?true:1)}
 function exit(){close();if(pad)home();else go(10,2)}
 function btn(label,fn,cls=''){let i=actions.push(fn)-1;return '<button class="'+cls+'" data-act="'+i+'" '+(!fn?'disabled':'')+'>'+esc(label)+'</button>'}
@@ -107,13 +107,18 @@ function users(){
  show(pad?'切换登录用户':'用户管理',()=>hint((pad?'登录仅改变本机使用者':'切换查看不会改变平板登录用户')+' · '+short(d))+members(d).map(p=>box(flex(avatar(p.name)+info(p.name,(d.def||members(d)[0]?.id)===p.id?'默认呼叫用户':'已绑定')+btn(p===person()?(pad?'当前登录':'当前查看'):(pad?'切换登录':'切换查看'),()=>{(pad?D.login:D.view)[d.id]=p.id;save();exit()},p===person()?'primary':''))+
  ((pad&&p===person())||admin()?line(flex(btn('编辑资料',()=>profile(p))+ (admin()?btn('设为默认',()=>{d.def=p.id;save();users()})+btn('移除',()=>confirmIt('移除用户','解除 '+short(p)+' 与当前小林的绑定，保留历史及智能硬件。',()=>{p.hw.forEach(s=>instrument(p,s).robot=null);p.dev=null;if(d.def===p.id)d.def=null;save();users()},users),'danger'):''))):''))).join('')+(admin()?wide('添加被监护人',()=>addPerson(false)):'')+btn(pad?'选择模拟平板':'切换设备',devices,'wide'))
 }
-function addPerson(resume){
- show('添加被监护人',()=>box(input('name','姓名','',8)+input('phone','模拟手机号','',11)+hint('未注册将自动注册。可用 13800000001 测试重复绑定，请勿填写真实资料。'))+wide('保存并绑定',()=>{
+// SETUP_CODE
+function addPerson(resume,setup=false,phoneHint=''){
+ let face=false
+ const display=setup?(name,body)=>wizard(5,name,body,()=>devices()):show
+ display('添加被监护人',()=>box(input('name','姓名',setup?'林奶奶':'',8)+input('phone','模拟手机号',phoneHint,11)+hint('未注册将自动注册。可用 13800000001 测试重复绑定，请勿填写真实资料。')+line(info('人脸信息 · 可选','跳过后，将在平板首次登录时引导录入。')+'<span id="faceOption">'+btn(face?'已录入 · 取消录入':'模拟录入人脸',()=>{face=!face;q('#faceOption button').textContent=face?'已录入 · 取消录入':'模拟录入人脸'},'wide')+'</span>'))+wide('保存并绑定',()=>{
  const name=value('name'),phone=value('phone');if(!name||!/^1\d{10}$/.test(phone))return err('请填写姓名及 11 位模拟手机号')
  let p=D.people.find(p=>p.phone===phone)
  if(p?.dev)return err('已绑定 '+owner(p).name+'，请先解绑')
  if(!p){p=newPerson(Date.now(),name,null,phone);D.people.push(p)}
- p.dev=D.app;D.view[D.app]=p.id;save();resume?editContact(null):users()
+ p.dev=D.app;p.name=name;p.face=face||p.face;D.view[D.app]=p.id
+ if(setup||!resume)D.setup={id:p.dev,pid:p.id,online:D.setup?.id===p.dev?D.setup.online:null}
+ save();if(setup)return handoff();resume?editContact(null):users()
  }),users)
 }
 function profile(p){
@@ -335,6 +340,7 @@ function mount(n,b){
  const strip=document.createElement('div')
  strip.style.cssText='position:absolute;pointer-events:none;left:0;top:3%;width:85%;height:11%;background:linear-gradient(100deg,#f6faf6,#e8eff7 65%,transparent);mask-image:linear-gradient(transparent,#000 22%,#000 80%,transparent)'
  host.append(strip)
+ chip(b,5,144,61,21,'登录演示',startSetup)
  chip(b,131,144,61,21,'设备管理',hardware)
  chip(b,6,15,57,23,label+' ⌄',users)
  chip(b,67,15,62,23,(contact(D.persona[p?.id])?.name||'小林原声')+' ⌄',persona)
@@ -354,6 +360,7 @@ function mount(n,b){
  link('告警记录',alarms);link('紧急联系人',contacts);link('健康监测',()=>health());link('设备管理',hardware);link('用户管理',users);link('呼叫记录',calls);link('智能提醒',reminders,!admin());host.querySelectorAll('button[title=设备管理]').forEach(el=>el.onclick=hardware)
  let r=host.querySelectorAll('button[title="呼叫记录"]');if(r.length>1)r[0].onclick=()=>records()
  link('实时监控',()=>p?go(12):users())
+ chip(b,133,64,59,18,'登录演示',startSetup)
  chip(b,129,279,61,18,'模拟来电',emergency)
  }
  if(n===83){
@@ -411,6 +418,7 @@ function tongueScreen(n,b){
 window.addEventListener('storage',e=>{if(e.key===key)sync()})
 function sync(){
  const old=D,next=read()
+ if(setupPage&&pad&&!next.signal){D=next;if(JSON.stringify(old.setup)!==JSON.stringify(next.setup)||JSON.stringify(old.people)!==JSON.stringify(next.people))startSetup();return}
  if(pad&&!next.signal?.fromPad&&!old.signal?.fromPad&&page>=208&&page<=226){D=next;return}
  if(JSON.stringify(old.signal)!==JSON.stringify(next.signal)&&next.signal&&(!pad||next.people.find(p=>p.id===next.signal.pid)?.dev===next.pad)){
  D=next;call=null;ring();return
@@ -425,6 +433,6 @@ function sync(){
  if(document.querySelector('#care header span')?.textContent==='健康监测'&&person())return health(person(),selectedDevice)
  if(!call&&(!pad||page<208||page>226)){close();go(page,pad?true:1)}
 }
-return {scopeId:()=>person()?.id||0,mount,close,back:()=>{if(route){route();return true}return false},tongueScreen,users,health,devices}
+return {startSetup,diagram,scopeId:()=>person()?.id||0,mount,close,back:()=>{if(route){route();return true}return false},tongueScreen,users,health,devices}
 })()
 </script>
