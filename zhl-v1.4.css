@@ -1,0 +1,74 @@
+main{--accent:#1A75FA;--title:#0A2149;--text:#1A3057;--minor:#576680;--surface:#F3F7FF;--line:#DFE7F4;--success:#21A359;--side:4.267cqw;--card:4.8cqw;--action:13.333cqw;--radius:6.667cqw;--body:3.733cqw;--caption:3.2cqw;--section:4.267cqw;--heading:5.333cqw;--btn:4.267cqw;--off:#AAB5C8;--pale:#edf4ff}
+main:has(#sheet){--accent:#2877F3;--title:#16253B;--text:#142B50;--minor:#506887;--surface:#fff;--line:#DFE7F4;--success:#148C62;--side:4cqw;--card:3cqw;--action:11cqw;--radius:3cqw;--body:4cqw;--caption:2.625cqw;--section:3.875cqw;--heading:5.75cqw;--btn:4.125cqw;--off:#E8EEF7;--pale:#EAF3FF}
+#care{background:var(--surface);font:400 var(--body)/1.714 "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;color:var(--text);padding:4cqw var(--side) 8cqw;overscroll-behavior:contain}
+#care header{color:var(--title);font-size:var(--heading);line-height:1.4;min-height:11.733cqw;margin:0 0 3.2cqw}
+#care button{color:var(--accent);background:var(--pale);font-weight:500;min-height:10.667cqw;border-radius:3.2cqw;transition:filter .1s}
+#care button:active{filter:brightness(.86)}
+#care header button{font-size:0;background:transparent;min-height:11.733cqw;color:var(--title);justify-self:start;width:11.733cqw;margin-left:-3cqw}
+#care header button:before{content:"";display:inline-block;height:2.6cqw;width:2.6cqw;border:solid currentColor;border-width:0 0 .45cqw .45cqw;transform:rotate(45deg)}
+#care button.wide{border-radius:var(--radius);font-size:var(--btn);min-height:var(--action);line-height:1.5;padding:2cqw}
+#care .primary{background:var(--accent);color:white}
+#care button:disabled{opacity:1;background:var(--off);color:white}
+#care .danger{background:#ffedf0;color:#E8424F}
+#care .box{box-shadow:0 1.067cqw 3.2cqw #457ac70d;border-radius:var(--card);padding:4.267cqw;margin:3.2cqw 0}
+#care small{color:var(--minor);font-size:var(--caption);line-height:1.5}
+#care strong,#care h3{font-size:var(--section);color:var(--title);line-height:1.5}
+#care .line{border-color:var(--line)}
+#care input,#care select{border-radius:3.2cqw;border-color:var(--line);background:white;padding:3cqw;color:var(--text);min-height:12cqw}
+#care input:focus,#care select:focus{outline:1px solid var(--accent)}
+#care input[type=checkbox]{min-height:0;accent-color:var(--accent)}
+#care .big,#care .avatar{color:var(--accent)}
+#care .tag{color:var(--success)}
+#care .pill{border-radius:6cqw;border:1px solid var(--line);background:white}
+#care #err{color:#E8424F;background:#fff3f4}
+#care .progress{display:flex;gap:1cqw;margin-bottom:2cqw}
+#care .progress i{flex:1;height:1cqw;border-radius:1cqw;background:var(--line)}
+#care .progress .done{background:var(--accent)}
+#care .qr{display:block;width:51cqw;margin:1cqw auto;shape-rendering:crispEdges}
+#care .qr svg{width:100%;height:auto;display:block}
+#care .codes{display:grid;grid-template-columns:1fr 1fr;gap:3cqw;margin:4cqw 0}
+#care .codes button{background:white;border:1px solid var(--line);padding:3cqw 0;color:var(--text);min-width:0}
+#care .codes .qr{width:41cqw}
+#care .codes small{color:var(--accent);font-weight:600}
+#care .qrLead{text-align:center;padding:4cqw;background:linear-gradient(110deg,#eaf3ff,#f5faff);border-radius:3cqw}
+#care .qrLead strong{font-size:4.5cqw}
+#care .qrLead small{font-size:3.3cqw}
+#care .readout{display:flex;align-items:center;justify-content:space-between;gap:2cqw;margin:2cqw 0;border-bottom:1px solid var(--line);padding-bottom:2cqw}
+#care .readout b{color:var(--accent);font-variant-numeric:tabular-nums;letter-spacing:.1cqw}
+#care .subtle{color:var(--minor);background:none;font-size:3.5cqw}
+#care .steps{margin:3cqw 0;padding:0;list-style:none;counter-reset:step}
+#care .steps li{display:flex;gap:2cqw;align-items:center;padding:1cqw 0;font-size:3.5cqw}
+#care .steps li:before{counter-increment:step;content:counter(step);color:var(--accent);background:var(--pale);width:5.4cqw;height:5.4cqw;border-radius:50%;text-align:center;line-height:5.4cqw;font-weight:700}
+main:has(#sheet) #care{line-height:1.5}
+main:has(#sheet) #care header{font-weight:500;line-height:1.5}
+main:has(#sheet) #care header button{width:8.5cqw;min-height:8.5cqw;margin-left:0;color:var(--text);background:var(--pale)}
+main:has(#sheet) #care button{font-weight:700;border-radius:2.5cqw;min-height:8.5cqw}
+main:has(#sheet) #care button.wide{border-radius:3cqw;min-height:11cqw}
+main:has(#sheet) #care button:disabled{color:#4E688C}
+main:has(#sheet) #care .box{box-shadow:none;border:1px solid var(--line);padding:3cqw}
+main:has(#sheet) #care input:not([type=checkbox]),main:has(#sheet) #care select{background:#f5f8fc;border-radius:2.75cqw;min-height:9.5cqw;padding:2cqw}
+main button.careChip,#sheet button.careChip{font-family:"Noto Sans SC","Microsoft YaHei",sans-serif;color:var(--text);box-shadow:0 1cqw 3cqw #457ac70d}
+#sheet button.careChip{border-radius:2.5cqw;font-size:3.5cqw;background:#EAF3FF;color:#142B50}
+#sheet button:disabled{background:#E8EEF7!important;color:#4E688C!important}
+#toast{z-index:15;pointer-events:none}
+
+#panel:not(.music) article{font:500 4cqw/1.5 "Noto Sans SC","Microsoft YaHei",sans-serif;color:var(--text);border-radius:4.75cqw;width:88%}
+#panel article h2{font-size:4.5cqw;color:var(--title)}
+#panel:not(.music) article button{border-radius:3cqw;min-height:11cqw;padding:2cqw;background:var(--pale);color:var(--accent);font-size:4.125cqw;font-weight:700}
+#panel:not(.music) article button:last-child{background:var(--accent);color:white}
+#panel.music .primary,#panel.music .go{background:var(--accent);color:white}
+#sheet button.pair{background:#fff;display:flex;align-items:center;justify-content:space-evenly;font-size:3.5cqw;color:var(--text);font-weight:700}
+#sheet .pair .qr{display:block;width:38cqw;shape-rendering:crispEdges}
+#sheet .pair svg{display:block;width:100%;height:auto}
+#care .codes button{padding:3cqw 0}
+#care .codes .qr{max-width:100%}
+#care button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#panel.music article{color:var(--text);font:500 4cqw/1.5 "Noto Sans SC","Microsoft YaHei",sans-serif}
+#panel.music button.wide{min-height:11cqw;font-size:4.125cqw;border-radius:3cqw;padding:2cqw}
+#panel.music button:disabled{background:var(--off);color:#4E688C}
+#panel.music button.primary:not(:disabled),#app .toggle:not(.off){background:var(--accent)}
+#panel.music .sample,#panel.music .chosen{background:var(--pale)}
+#panel.music .tabs .active,#panel.music .chosen{color:var(--accent)}
+#sheet .sw.off{background:#C6CDD7}
+#app .toggle.off{background:#DFE7F4}
+@media(prefers-reduced-motion:reduce){#care button{transition:none}}

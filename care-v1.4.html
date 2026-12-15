@@ -82,7 +82,7 @@ function show(name,body,prev=repaint){
  let el=document.createElement('section');el.id='care';el.addEventListener('click',e=>{e.stopPropagation();let b=e.target.closest('[data-act]');if(b)actions[b.dataset.act]?.()})
  el.onpointerdown=el.onpointerup=e=>e.stopPropagation()
  el.innerHTML='<header>'+btn('‹',prev)+'<span>'+name+'</span><span></span></header>'+body()+'<div id="err" role="alert"></div>'
- el.querySelector('header button').setAttribute('aria-label','返回上级');root.append(el)
+ el.querySelector('#err').setAttribute('role','alert');el.querySelector('header button').setAttribute('aria-label','返回上级');root.append(el)
 }
 function confirmIt(name,s,fn,prev){show(name,()=>box(s)+wide('确认',fn)+btn('取消',prev,'wide'),prev)}
 function scope(){
@@ -341,6 +341,7 @@ function mount(n,b){
  strip.style.cssText='position:absolute;pointer-events:none;left:0;top:3%;width:85%;height:11%;background:linear-gradient(100deg,#f6faf6,#e8eff7 65%,transparent);mask-image:linear-gradient(transparent,#000 22%,#000 80%,transparent)'
  host.append(strip)
  chip(b,5,144,61,21,'登录演示',startSetup)
+ chip(b,70,144,56,21,'扫码绑定',()=>codes())
  chip(b,131,144,61,21,'设备管理',hardware)
  chip(b,6,15,57,23,label+' ⌄',users)
  chip(b,67,15,62,23,(contact(D.persona[p?.id])?.name||'小林原声')+' ⌄',persona)
@@ -349,7 +350,12 @@ function mount(n,b){
  if(n===273){link('舌诊',()=>tongue());link('互联网医院',()=>show('互联网医院',()=>box('互联网医院服务入口 · 演示环境')+wide('舌诊',()=>tongue())))}
  }
  if(n===63){link('智能提醒',null,true);link('紧急联系人',contacts);link('通话聊天',calls);link('用户管理',()=>p?profile(p):users())}
- if(n===52){link('主动关怀设置',null,true);chip(b,111,60,78,23,'设备管理',hardware)}
+ if(n===52){
+ const pair=b(0,646,200,106,'下载 App · 设备绑定码',()=>codes())
+ const id=D.devs.find(d=>d.id===D.setup?.id)?.id||nextRobot()
+ pair.className='pair'
+ pair.innerHTML='<span>'+qr('app')+'App 下载码</span><span>'+qr('robot',id)+'设备绑定码</span>'
+ link('主动关怀设置',null,true);chip(b,111,60,78,23,'设备管理',hardware)}
  if(n===138){link('更多记录',()=>show('本人记录',()=>wide('紧急呼救记录',()=>records(true))+btn('日常通话',()=>records(),'wide')+btn('健康监测',()=>health(),'wide')));chip(b,66,35,68,14,label+' · 聊天示例',users)}
  if(n===89)link('确定保存',()=>{if(p){p.oxygen=94;save()}stack.pop();back();say(label+' · 模拟保存成功')})
  return
@@ -418,13 +424,14 @@ function tongueScreen(n,b){
 window.addEventListener('storage',e=>{if(e.key===key)sync()})
 function sync(){
  const old=D,next=read()
- if(setupPage&&pad&&!next.signal){D=next;if(JSON.stringify(old.setup)!==JSON.stringify(next.setup)||JSON.stringify(old.people)!==JSON.stringify(next.people))startSetup();return}
+ if(setupPage&&pad&&!next.signal){D=next;if(setupPage==='qr')return codes();if(JSON.stringify(old.setup)!==JSON.stringify(next.setup)||JSON.stringify(old.people)!==JSON.stringify(next.people))startSetup();return}
  if(pad&&!next.signal?.fromPad&&!old.signal?.fromPad&&page>=208&&page<=226){D=next;return}
  if(JSON.stringify(old.signal)!==JSON.stringify(next.signal)&&next.signal&&(!pad||next.people.find(p=>p.id===next.signal.pid)?.dev===next.pad)){
  D=next;call=null;ring();return
  }
  if(!old.signal&&!next.signal&&['people','contacts','devs',...(pad?['login','pad','persona']:['app','view'])].every(k=>JSON.stringify(old[k])===JSON.stringify(next[k]))){
  for(const k of pad?['app','view']:['login','pad','persona'])D[k]=next[k]
+ D.demoInstalled=next.demoInstalled;D.setup=next.setup
  return
  }
  D=next
