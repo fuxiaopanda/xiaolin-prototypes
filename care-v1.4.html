@@ -193,6 +193,7 @@ function limits(p,profileDraft){
    confirmIt('确认保存'+labels[tab]+'阈值',rows.map(([name,id])=>esc(name)+'　'+original[id].join('–')+' → '+draft[id].join('–')).join('<br>'),()=>{close();commit()},()=>{close();cancel()})
   },'保存')
   saveButton.classList.add('threshold-save')
+  if(tab===2)saveButton.style.cssText+=';top:90.1%;height:6.5%;left:3.9%;width:92.2%;box-shadow:0 0 0 3px #f4f7ff'
   const updateSave=()=>{saveButton.disabled=!changed()}
   updateSave()
   const refreshers=[]
@@ -201,12 +202,15 @@ function limits(p,profileDraft){
    if(mode==='locked')continue
    const pair=draft[id]
    const highRisk=id>=4
+   const mask=a.place('div',6,y-4.8,88,6.9)
+   mask.style.background='white'
    const track=a.place('div',9.6,y-1.4,80.8,2.8)
    track.className='threshold-track'
    const percent=n=>100*(n-min)/(max-min)
    const controls=(mode==='upper'?[1]:mode==='lower'?[0]:[0,1]).map(index=>{
     const badge=a.text('',0,y-4,16,2.1,'threshold-value')
     const slider=a.place('input',9.6,y-1.65,80.8,3.3)
+    if(highRisk)badge.style.cssText+=';background:#3281ff;color:white'
     slider.type='range';slider.min=min;slider.max=max
     slider.className='threshold-slider'
     slider.setAttribute('aria-label',name+(index?'上限':'下限'))
@@ -225,6 +229,7 @@ function limits(p,profileDraft){
    function refresh(){
     const altered=pair[0]!==artLow||pair[1]!==artHigh
     const [low,high]=pair.map(percent)
+    mask.hidden=!altered||id!==7
     track.hidden=!altered
     track.style.background=highRisk
      ? (mode==='lower'?'linear-gradient(90deg,#ff4657 '+low+'%,#ff9e00 '+low+'% 28.6%,#e9eff6 28.6%)':'linear-gradient(90deg,#e9eff6 58%,#ff9e00 58% '+high+'%,#ff4657 '+high+'%)')
