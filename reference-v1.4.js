@@ -1,10 +1,16 @@
 // PDF artboards use percentages so the same controls follow the device viewport.
-function art(id,back){
+function art(id,back,height=100){
  const layer=document.createElement('section')
  const oldRoute=route,base=document.getElementById('care')
  if(base)base.hidden=true
  layer.className='artboard'
- layer.style.backgroundImage='url("'+pics[id]+'")'
+ const panel=height===100?layer:document.createElement('div')
+ if(panel!==layer){
+  layer.style.overflowY='auto'
+  panel.style.cssText='position:relative;height:'+height+'%;background:center/100% 100% no-repeat'
+  layer.append(panel)
+ }
+ panel.style.backgroundImage='url("'+pics[id]+'")'
  root.append(layer)
  layer.onpointerdown=layer.onpointerup=e=>e.stopPropagation()
  function leave(fn){
@@ -15,7 +21,7 @@ function art(id,back){
  function place(tag,x,y,w,h){
   const el=document.createElement(tag)
   el.style.cssText='position:absolute;left:'+x+'%;top:'+y+'%;width:'+w+'%;height:'+h+'%'
-  layer.append(el);return el
+  panel.append(el);return el
  }
  function hit(name,x,y,w,h,fn,label=''){
   const el=place('button',x,y,w,h)
@@ -31,7 +37,7 @@ function art(id,back){
   const el=place('input',x,y,w,h);el.value=v;el.maxLength=max;el.setAttribute('aria-label',name);return el
  }
  function arrow(){hit('返回上级',0,2,16,11,back)}
- return {hit,text,field,place,arrow,layer}
+ return {hit,text,field,place,arrow,layer,leave}
 }
 function addFace(name,done,cancel,profile=false){
  const screen=art(pad?(profile?'face83':'face35'):'face68',cancel)

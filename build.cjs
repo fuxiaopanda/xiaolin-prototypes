@@ -7,7 +7,7 @@ if(new Set(versions.map(v=>v.id)).size!==versions.length) throw Error('重复版
 for(const product of ['app','tablet']){
  const data={product,flow:read("login-flow.svg"),versions,pics:JSON.parse(read(product+'/pictures.json')),screens:{}}
  for(const v of versions){
-  const html=read(product+'/v'+v.id+'.html').replace('<!--CARE14-->',()=>read('care-v1.4.html').replace('</style>',()=>read('zhl-v1.4.css')+'</style>').replace('// SETUP_CODE',()=>'/*'+read('vendor/qrcode.LICENSE.txt')+'*/\n'+read('vendor/qrcode.js')+'\n'+read('access-v1.4.js')+'\n'+read('reference-v1.4.js')+'\n'+(product==='app'?read('app/monitor.js'):'')+'\n'+read('setup-v1.4.js').replace('FLOW_SVG',()=>read('login-flow.svg').replace('width="920" height="1090"','width="100%"'))))
+  const html=read(product+'/v'+v.id+'.html').replace('<!--CARE14-->',()=>read('care-v1.4.html').replace('</style>',()=>read('zhl-v1.4.css')+'</style>').replace('// SETUP_CODE',()=>'/*'+read('vendor/qrcode.LICENSE.txt')+'*/\n'+read('vendor/qrcode.js')+'\n'+read('access-v1.4.js')+'\n'+read('reference-v1.4.js')+'\n'+(product==='app'?read('app/monitor.js')+'\n'+read('app/family.js'):'')+'\n'+read('setup-v1.4.js').replace('FLOW_SVG',()=>read('login-flow.svg').replace('width="920" height="1090"','width="100%"'))))
   if(!html.includes('ASSETS')||!v[product]?.length)throw Error('检查模板和版本说明')
   data.screens[v.id]=html
  }

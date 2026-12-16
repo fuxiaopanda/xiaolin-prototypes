@@ -277,7 +277,7 @@ function contacts(other=false,prev=repaint){
  if(!current())return devices()
  if(!p)return users()
  const list=other===true?p.contacts.map(contact).filter(c=>c.status!=='已通过'):eligible(p)
- show('紧急联系人',()=>scope()+flex(btn('已通过',()=>contacts(false,prev),other?'':'primary')+btn('其他状态',()=>contacts(true,prev),other?'primary':'')+(write()?btn('＋ 添加',startContact):''))+
+ show('紧急联系人',()=>scope()+flex(btn('已通过',()=>contacts(false,prev),other?'':'primary')+btn('其他状态',()=>contacts(true,prev),other?'primary':'')+(write()?btn('＋ 添加',()=>startContact(prev)):''))+
  box(flex(info('自动呼叫','未接听时按顺序呼叫下一位')+btn(p.auto?'已开启':'已关闭',write()?()=>{p.auto=!p.auto;save();contacts(other,prev)}:null,p.auto?'primary':'')))+
  hint(other?'以下联系人不参与呼叫':'从上到下依次呼叫')+(list.map((c,i)=>box(flex(avatar(c.name)+info(c.name,c.phone+' · '+c.status)+btn('详情',()=>detail(c)))+
  (!other&&write()?line(flex(btn('↑ 上移',i?()=>move(i,-1):null)+btn('↓ 下移',i<list.length-1?()=>move(i,1):null)+btn('通话',()=>dial(c)))):''),other?'muted':'')).join('')||box('暂无联系人'))+
@@ -285,9 +285,9 @@ function contacts(other=false,prev=repaint){
  if(other===true)parent.describe(0,'紧急联系人 · 其他状态','查看审核中、未通过或草稿状态的联系人。只有审核通过并关联当前用户后，联系人才会进入呼叫名单。')
  function move(i,k){let a=p.contacts,x=a.indexOf(list[i].id),y=a.indexOf(list[i+k].id);[a[x],a[y]]=[a[y],a[x]];save();contacts(false,prev)}
 }
-function startContact(){
+function startContact(listBack){
  if(!current())return bind(true)
- if(!pad&&D.devs.length>1)return confirmIt('确认当前设备',short(current())+' · '+code(current()),()=>editContact(null),caller())
+ if(!pad)return addFamily(person(),caller(),listBack)
  editContact(null)
 }
 function library(){
@@ -296,17 +296,18 @@ function library(){
 }
 function detail(c){
  const prev=caller()
- show('联系人详情',()=>box(info(c.name,c.phone+' · '+c.status)+line('音色与风格 · '+esc(c.style))+line('常用语 · '+esc(c.word||'今天过得怎么样？')))+title('关联的被监护人')+linked(c).filter(p=>pad||!admin()?p===person():p.dev===current().id).map(p=>box(short(owner(p))+' · '+short(p))).join('')+(write()?wide('编辑与关联',()=>editContact(c)):'')+(admin()?btn('预览联系人视角',()=>previewAs(c),'wide'):'')+(c.status==='已通过'&&allowed('call')?btn('发起通话',()=>dial(c),'wide'):''),prev)
+ show('联系人详情',()=>box((c.photo?'<img alt="联系人头像" style="width:16cqw;border-radius:50%" src="'+esc(c.photo)+'">':'')+info(c.name,c.phone+' · '+c.status)+(c.fullName?line('姓名 · '+esc(c.fullName)+' · '+esc(c.gender)):'')+line('音色与风格 · '+esc([c.voice,c.style].filter(Boolean).join(' · ')))+(c.memory?line('希望它记住的事 · '+esc(c.memory)):'')+line('常用语 · '+esc(c.word||'今天过得怎么样？')))+title('关联的被监护人')+linked(c).filter(p=>pad||!admin()?p===person():p.dev===current().id).map(p=>box(short(owner(p))+' · '+short(p))).join('')+(write()?wide('编辑与关联',()=>editContact(c)):'')+(admin()?btn('预览联系人视角',()=>previewAs(c),'wide'):'')+(c.status==='已通过'&&allowed('call')?btn('发起通话',()=>dial(c),'wide'):''),prev)
 }
 function editContact(old,prev=caller()){
  const p=person();if(!write()||!p)return
  const people=pad?[p]:members(current())
- show(old?'编辑联系人':'添加紧急联系人',()=>box(input('phone','注册手机号',old?.phone||'',11)+hint('请输入已注册的手机号。')+input('name','昵称',old?.name||'',10)+input('word','常用语',old?.word||'',32)+input('style','音色与风格',old?.style||'温柔',8))+
+ show(old?'编辑联系人':'添加紧急联系人',()=>box(input('phone','手机号',old?.phone||'',11)+input('name','昵称',old?.name||'',10)+input('word','常用语',old?.word||'',380)+input('style','音色与风格',old?.style||'温柔',8))+
  box('<strong>关联被监护人</strong>'+people.map(x=>'<label><input class="association" type="checkbox" value="'+x.id+'" '+((old?x.contacts.includes(old.id):x===p)?'checked':'')+'>'+short(x)+' · '+short(owner(x))+'</label><div class="permissionSlot"></div>').join(''))+
  wide('保存联系人',()=>{
  let phone=value('phone'),name=value('name'),style=value('style'),word=value('word')
  let c=D.contacts.find(a=>a.phone===phone),elder=D.people.find(x=>x.phone===phone&&x.dev)
- if(!c&&!elder&&phone!=='13900000007')return err('该手机号未注册，不能添加为紧急联系人')
+ if(!/^1[3-9]\d{9}$/.test(phone))return err('请输入正确的手机号')
+ if(!old&&c&&p.contacts.includes(c.id))return err('该手机号已在联系人列表中')
  if(old&&old.phone!==phone)return err('手机号是联系人唯一标识，换号请另建联系人')
  let picked=[...document.querySelectorAll('#care .association:checked')].map(e=>+e.value)
  if(picked.includes(elder?.id))return err('不能将本人设为自己的联系人')
