@@ -60,6 +60,7 @@ function voiceBack(){
  if(target)voices(target);else closePanel()
 }
 function voices(mode,index){
+ parent.explainPage('音色管理')
  clearVoice();voiceMode=mode;panel.className='music'+(['rename','remove','upload'].includes(mode)?' dialog':'');panel.hidden=false
  panel.innerHTML='<article></article>'
  const a=panel.firstChild
@@ -126,8 +127,9 @@ function voices(mode,index){
 const pics=ASSETS,$=s=>document.querySelector(s),sheet=$('#sheet'),view=$('#view'),panel=$('#panel'),stack=[],states={}
 let page,delay,notice,press,skip=false,styleIndex=0
 function say(s){clearTimeout(notice);$('#toast').textContent=s;notice=setTimeout(()=>$('#toast').textContent='',2100)}
-function closePanel(){clearVoice();panel.hidden=true;panel.replaceChildren()}
+function closePanel(){if(!panel.hidden)parent.explainPage(page);clearVoice();panel.hidden=true;panel.replaceChildren()}
 function menu(title,items=[],content=''){
+ parent.explainPage(title)
  panel.hidden=false;panel.innerHTML='<article><h2></h2>'+content+'</article>';let a=panel.firstChild;a.firstChild.textContent=title
  for(let [name,action] of [...items,['关闭',closePanel]]){let btn=document.createElement('button');btn.textContent=name;btn.onclick=()=>{if(typeof action==='number')go(action);else action()};a.append(btn)}
 }

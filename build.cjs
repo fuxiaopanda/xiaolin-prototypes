@@ -13,7 +13,7 @@ for(const product of ['app','tablet']){
  }
  const out=path.join('dist',product)
  fs.mkdirSync(out,{recursive:true})
- const html=read('shell.html').replace('<div id="mobile">',()=>switchBar(product)+'<div id="mobile">').replace('DATA_HERE',()=>JSON.stringify(data).replaceAll('<','\\u003c'))
+ const html=read('shell.html').replace('// PAGE_GUIDE',()=>read('page-guide.js')).replace('<div id="mobile">',()=>switchBar(product)+'<div id="mobile">').replace('DATA_HERE',()=>JSON.stringify(data).replaceAll('<','\\u003c'))
  fs.writeFileSync(path.join(out,'index.html'),html)
 }
 fs.cpSync('admin','dist/admin',{recursive:true})

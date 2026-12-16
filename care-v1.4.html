@@ -79,7 +79,7 @@ const input=(id,label,v='',max=16)=>'<label>'+label+'<input autocomplete="off" m
 const value=id=>q('#'+id).value.trim(),err=s=>{q('#err').textContent=s;q('#err').scrollIntoView({block:'nearest'})}
 function show(name,body,prev=repaint){
  close();route=prev
- parent.describe(0,name,({'添加被监护人':'填写个人资料，手机号用于平板登录。','紧急联系人':'维护联系人、授权和呼叫顺序。','设备管理':'查看当前使用人的硬件、绑定和连接状态。','用户管理':'选择被监护人，编辑资料和个人阈值。','健康监测':'按当前被监护人查看设备数据和趋势。'})[name]||'完成当前操作，或返回上一级页面。')
+ parent.explainPage(name)
  let el=document.createElement('section');el.id='care';el.addEventListener('click',e=>{e.stopPropagation();let b=e.target.closest('[data-act]');if(b)actions[b.dataset.act]?.()})
  el.onpointerdown=el.onpointerup=e=>e.stopPropagation()
  el.innerHTML='<header>'+btn('‹',prev)+'<span>'+name+'</span><span></span></header>'+body()+'<div id="err" role="alert"></div>'
@@ -183,7 +183,8 @@ function limits(p,profileDraft){
     save();open(tab)
    }
    if(tab===2&&rows.length===1&&rows[0][1]===7){
-    const dialog=art('ref74',cancel)
+    parent.explainPage('保存阈值')
+   const dialog=art('ref74',cancel)
     dialog.text(original[7][0]+'% → '+draft[7][0]+'%',59,44.8,31,4.4,'threshold-change')
     dialog.text('高危下限将设为 '+draft[7][0]+'%',10,51.4,80,3.6,'threshold-summary')
     dialog.hit('继续调整',11,56,37,5.5,cancel)
@@ -262,6 +263,7 @@ function contacts(other=false){
  hint(other?'以下联系人不参与呼叫':'从上到下依次呼叫')+(list.map((c,i)=>box(flex(avatar(c.name)+info(c.name,c.phone+' · '+c.status)+btn('详情',()=>detail(c)))+
  (!other&&write()?line(flex(btn('↑ 上移',i?()=>move(i,-1):null)+btn('↓ 下移',i<list.length-1?()=>move(i,1):null)+btn('通话',()=>dial(c)))):''),other?'muted':'')).join('')||box('暂无联系人'))+
  (write()?btn('联系人资料库',library,'wide'):'')+btn('通话聊天',calls,'wide'))
+ if(other===true)parent.describe(0,'紧急联系人 · 其他状态','查看审核中、未通过或草稿状态的联系人。只有审核通过并关联当前用户后，联系人才会进入呼叫名单。')
  function move(i,k){let a=p.contacts,x=a.indexOf(list[i].id),y=a.indexOf(list[i+k].id);[a[x],a[y]]=[a[y],a[x]];save();contacts()}
 }
 function startContact(){
@@ -335,6 +337,7 @@ function hardware(){
 function addHardware(){
  if(!allowed('hardware'))return denied()
  if(pad)return hardwareForm()
+ parent.explainPage('添加智能硬件')
  const a=art('57',hardware)
  a.arrow()
  ;['毫米波雷达','血压计','血氧仪','跌倒摄像头','智能手表','蓝牙耳机'].forEach((type,i)=>a.hit(type,4+i%2*47,23+Math.floor(i/2)*25,44,24,()=>hardwareForm(type)))
@@ -403,6 +406,7 @@ function tabletReminders(){
  const today=()=>new Date().toLocaleDateString('sv-SE')
  const done=t=>t.confirmed===today()
  function draw(){
+  parent.explainPage('智能提醒')
   header.replaceChildren()
   const el=(parent,tag,label,style='')=>{
    const item=document.createElement(tag);item.className=style;item.textContent=label;parent.append(item);return item
@@ -428,6 +432,7 @@ function tabletReminders(){
  }
  search.oninput=draw;draw()
  function editor(task){
+  parent.describe(0,task?'编辑提醒':'添加提醒','设置提醒时间和重复周期，填写提醒内容。确认后可在提醒列表查看该事项。')
   const a=art(task?'ref66':'ref64',draw)
   const time=a.field('提醒时间',task?.time||'10:30',7,44,86,18);time.type='time'
   const repeat=a.place('select',8,67,84,6.3);repeat.setAttribute('aria-label','重复周期')
@@ -445,6 +450,7 @@ function tabletReminders(){
   if(task){
    a.text('编辑提醒事件',27,33,46,6,'rtitle')
    a.hit('删除',78,32,18,8,()=>{
+    parent.describe(0,'删除提醒','删除后该事项将从提醒列表移除。取消可保留原提醒。')
     const dialog=art('ref67',draw)
     dialog.hit('取消',10,56,38,11,draw)
     dialog.hit('确认删除',50,56,38,11,()=>{tasks.splice(tasks.indexOf(task),1);save();draw()})
@@ -463,13 +469,14 @@ function quietHours(b){
  const labels=['午休','夜间']
  hours.forEach(([start,end,repeat],i)=>{
   function edit(){
-   const a=art('ref44',()=>{})
+   parent.describe(0,labels[i]+'设置','选择开始和结束时间以及重复周期。结束时间早于开始时间时，时段延续到次日。')
+   const a=art('ref44',()=>parent.explainPage(43))
    a.text(labels[i]+'设置',31,27,38,6,'rtitle')
    const from=a.field('开始时间',start,9,42,38,6.5),to=a.field('结束时间',end,52,42,38,6.5)
    from.type=to.type='time'
    const cycle=a.place('select',8,56,84,11);cycle.setAttribute('aria-label','重复周期')
    for(const v of ['每天','工作日','周末'])cycle.add(new Option(v,v,false,v===repeat))
-   a.hit('关闭',77,25,16,10,()=>{})
+   a.hit('关闭',77,25,16,10,()=>parent.explainPage(43))
    const confirm=a.hit('确定',9,67,82,8,()=>{hours[i]=[from.value,to.value,cycle.value];save();go(43,true)})
    const apply=confirm.onclick
    confirm.onclick=()=>from.value&&to.value&&from.value!==to.value?apply():say('请选择不同的开始和结束时间')
@@ -492,6 +499,7 @@ function reminders(){
  function edit(i){
  const t=tasks[i]
  show('智能提醒',()=>box(input('task','提醒内容',t?.name||'')+'<label>每天提醒时间<input type="time" id="time" value="'+(t?.time||'08:00')+'"></label>')+wide('保存',()=>{if(!value('task')||!value('time'))return err('请填写内容与时间');tasks[i]={...t,name:value('task'),time:value('time'),on:t?.on??true};save();reminders()})+(t?btn('删除提醒',()=>{tasks.splice(i,1);save();reminders()},'wide danger'):''),reminders)
+ parent.describe(0,t?'编辑提醒':'添加提醒','填写提醒事项并设置每天的提醒时间，保存后可在列表中开启或暂停。')
  }
 }
 function alarms(){
@@ -573,9 +581,7 @@ function bindButton(target,title,fn,locked=false){
  if(locked){el.textContent='仅管理员';el.style.cssText+=';background:#eef2f9f5;color:#778aa4;font-size:3.7cqw;cursor:default'}
 }
 function mount(n,b){
- const homePage=pad?[73,74,273].includes(n):[10,11].includes(n)
- const titles=pad?{29:'无线网络',41:'主动关怀',43:'免打扰',65:'智能提醒',138:'语音助手',63:'智能陪护',86:'血压阈值',87:'心率阈值',88:'血氧阈值',89:'保存阈值',214:'舌诊报告'}:{83:'我的',96:'系统设置',90:'主动关怀',91:'分场景开关',92:'免打扰时段',77:'消息中心',15:'告警记录',12:'实时监控',41:'健康监测',55:'设备管理',61:'智能提醒',75:'呼叫记录'}
- parent.describe(0,homePage?'首页':titles[n]||'功能页面',homePage?(pad?'左右滑动切换三屏。左上角切换登录用户，右上角进入设置。':'选择机器人和被监护人，滑动查看其他服务。'):'使用页面上的功能，点击底部「可点区域」查看操作入口。')
+ parent.explainPage(n)
  let p=person(),d=current(),label=p?.name||'选择用户'
  const host=pad?sheet:app,link=(t,f,l)=>bindButton(host,t,f,l)
  if(pad){
