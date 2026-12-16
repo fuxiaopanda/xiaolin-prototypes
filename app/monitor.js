@@ -1,0 +1,204 @@
+// The bundled watch fixture follows the measurements printed on artboards 41–54.
+function isDesignSample(p,s,rows){
+ return p.id===1&&s==='智能手表 S1'&&rows.length===1&&rows[0].time==='今天 09:30'
+}
+const designReadings=[
+ [['15:23',98],['11:42',98]],
+ [['15:23','128/88'],['11:42','124/84']],
+ [['20:00',76],['18:00',78],['16:00',82],['14:00',75],['12:00',80],['10:00',75],['08:00',74],['06:00',68]],
+ [['18:00–24:00',1730],['12:00–18:00',2010],['06:00–12:00',1540],['00:00–06:00',0]],
+ [['14:00–15:00',24]],[['15:58',1.29]]
+]
+// Coordinates follow the 375 × 812 Android artboards.
+function hardwareList(){
+ close()
+ parent.explainPage('智能硬件管理')
+ const a=art(55,repaint)
+ a.layer.classList.add('hardwareList')
+ a.arrow()
+ a.text('智能硬件管理',24,6.4,52,4.4,'deviceTitle')
+ const entries=(current()?members(current()):[]).filter(p=>allowed('hardware',p)).flatMap(p=>
+  p.hw.map(s=>({p,s,connected:online(p,s),h:instrument(p,s)})))
+ const query=a.field('搜索硬件','',15,13.5,63,5,40)
+ query.placeholder='搜索'
+ const plus=a.hit('添加智能硬件',82,12,15,8,()=>addHardware(person()))
+ if(!current()||!person()||!allowed('hardware')){
+  plus.onclick=()=>parent.describe(0,'添加智能硬件','请先在用户管理中选择已获硬件管理权限的被监护人。')
+ }
+ const list=a.place('div',0,27,100,68)
+ list.className='hardwareRows'
+ const filters=['全部','在线','离线']
+ let active=0
+ const match=(item,i)=>!i||item.connected===(i===1)
+ const tabs=filters.map((label,i)=>{
+  const button=a.place('button',5+i*30.4,21.1,29.5,4.9)
+  button.textContent=label+'('+entries.filter(v=>match(v,i)).length+')'
+  button.setAttribute('aria-label',label)
+  button.onclick=()=>{active=i;draw()}
+  return button
+ })
+ function draw(){
+  tabs.forEach((el,i)=>el.setAttribute('aria-pressed',i===active))
+  list.replaceChildren()
+  for(const item of entries){
+   const {p,s,h,connected}=item
+   const name=h.alias||s
+   if(!match(item,active)||!(name+' '+s).toLowerCase().includes(query.value.trim().toLowerCase()))continue
+   const row=document.createElement('article')
+   const kind=s.split(' ')[0]
+   const offset={'智能手表':229,'血氧仪':359,'血压计':490}[kind]
+   row.style.backgroundImage='url("'+pics[55]+'")'
+   row.style.backgroundPosition='center -'+((offset||229)/3.75)+'cqw'
+   row.innerHTML='<button class="hwName">'+esc(name)+'</button><span class="hwState">'+(connected?'已连接':'未连接')+'</span><div class="hwInfo">'+esc(s.split(' ')[1])+'<br>'+(connected?'测量记录：'+h.rows.length+' 条':'等待连接')+'</div><button class="hwSync">数据同步 ↻</button>'
+   if(!offset){
+    const icon=document.createElement('div')
+    icon.className='hwIcon'
+    const index=['毫米波雷达','血压计','血氧仪','跌倒摄像头','智能手表','蓝牙耳机'].indexOf(kind)
+    if(index>=0)icon.style.background='white url("'+pics[57]+'") '+(index%2?83:17)+'% '+[29,59.3,89.2][Math.floor(index/2)]+'%/400% auto no-repeat'
+    else icon.textContent=kind
+    row.append(icon)
+   }
+   if(isDesignSample(p,s,h.rows))row.querySelector('.hwInfo').innerHTML='S1<br>今日健康数据'
+   row.querySelector('.hwState').classList.toggle('offline',!connected)
+   row.onclick=()=>hardwareDetail(p,s)
+   const sync=row.querySelector('.hwSync')
+   sync.disabled=!connected||!write()||!measures(s).length
+   sync.onclick=e=>{e.stopPropagation();syncMeasurement(p,s);draw()}
+   list.append(row)
+  }
+  if(!list.children.length)list.textContent=entries.length?'暂无匹配的硬件':'暂无智能硬件'
+ }
+ query.oninput=draw
+ draw()
+}
+function syncMeasurement(p,s){
+ const rows=instrument(p,s).rows,i=rows.length%5
+ rows.unshift({time:new Date().toLocaleString('zh-CN'),values:[98-i%3,(123+i)+'/'+(79-i),[72,78,75,73,76][i],3280+i*210,130+i*9,(1.9+i*.12).toFixed(2),(36.4+i*.1).toFixed(1),(5.1+i*.1).toFixed(1)]})
+ save()
+}
+function hardwareDetail(p,s){
+ const h=instrument(p,s)
+ const remove=()=>confirmIt('解绑设备','确认解绑 '+esc(s)+'？历史数据将保留。',()=>{
+  h.robot=null;p.hw=p.hw.filter(v=>v!==s);save();hardwareList()
+ },()=>hardwareDetail(p,s))
+ const detail=()=>hardwareDetail(p,s)
+ if(!s.startsWith('智能手表 ')||!allowed('health',p)){
+  return show('设备详情',()=>box(info(s,online(p,s)?'已连接':'未连接'))+
+   (allowed('health',p)&&measures(s).length?wide('健康监测',()=>monitor(p,s,detail)):'')+btn('解绑设备',remove,'wide danger'),hardwareList)
+ }
+ close()
+ parent.explainPage('设备详情')
+ const a=art(56,hardwareList)
+ a.arrow()
+ const fixture=isDesignSample(p,s,h.rows)
+ const values=fixture?[98,'126/86',76,5280,186,1.29]:h.rows[0]?.values||[]
+ a.text(s,28,13,43,4,'watchName')
+ a.text(online(p,s)?'已连接':'未连接',72,13,23,4,'watchName')
+ a.text('',28,17,66,9,'watchName')
+ a.text(fixture?'今日健康数据':'测量记录：'+h.rows.length+' 条',28,17,42,9,'watchName')
+ const sync=a.hit('数据同步',71,18,25,8,()=>{syncMeasurement(p,s);detail()},'数据同步 ↻')
+ sync.className='watchSync'
+ sync.disabled=!online(p,s)||!write()
+ ;[1,2,0,3,4,5].forEach((k,i)=>{
+  const x=5+i%3*30,y=i<3?35.5:55.3
+  a.text(metrics[k][0]+'\n'+(values[k]??'—')+' '+metrics[k][1],x+.4,y+(i<3?4.1:3.5),27,i<3?7.7:6.2,'watchValue').style.background=['#fff0f2','#eff6ff','#f3eeff','#e7f9f0','#f0f7ff','#fff5e9'][i]
+  a.hit(metrics[k][0],x,y,29,12,()=>monitor(p,s,detail,k))
+ })
+ const footer=a.place('div',0,67,100,29)
+ footer.style.background='#f6f8fc'
+ a.hit('解绑设备',5,72,90,6,remove,'解绑设备').className='unbindWatch'
+}
+function monitor(p,selected,prev=repaint,k=0,day=0,expanded=false){
+ if(!p||!current()||p.dev!==current().id)return users()
+ if(!allowed('health',p))return denied()
+ const sources=[...new Set([...p.hw,...Object.keys(p.instruments||{}).filter(s=>p.instruments[s].rows.length)])].filter(s=>measures(s).length)
+ const s=sources.includes(selected)?selected:sources[0]
+ selectedDevice=s
+ const keys=s?measures(s):[]
+ if(keys.length&&!keys.includes(k))k=keys[0]
+ const refresh=(metric=k,date=day)=>monitor(p,s,prev,metric,date)
+ const rows=s?instrument(p,s).rows.filter(r=>r.values[k]!=null):[]
+ const now=new Date()
+ const date=new Date(now.getFullYear(),now.getMonth(),now.getDate()+day)
+ const dayRows=rows.filter(r=>r.time.startsWith('今天')?day===0:new Date(r.time).toDateString()===date.toDateString())
+ close()
+ parent.describe(0,'健康监测 · '+metrics[k][0],'按日期查看'+metrics[k][0]+'数据。点击右侧设备名称切换数据来源，点击测量记录查看明细。')
+ const sourceSample=isDesignSample(p,s,rows)&&day===0
+ const board=expanded&&sourceSample?({0:42,3:51})[k]:[41,44,45,50,53,54][k]
+ const a=art(board||41,prev)
+ a.layer.classList.add('monitorPage')
+ a.arrow()
+ const weekdays=['日','一','二','三','四','五','六']
+ const week=a.place('div',5,13.4,64,5)
+ week.style.background='white';week.style.borderRadius='6cqw'
+ const first=day-(date.getDay()+6)%7
+ const start=Math.max(0,(date.getDay()+6)%7-4)
+ for(let i=0;i<5;i++){
+  const offset=first+start+i
+  const tab=a.place('button',5.4+i*12.8,13.6,12,4.5)
+  tab.textContent='周'+weekdays[(start+i+1)%7]
+  tab.setAttribute('aria-pressed',offset===day)
+  tab.disabled=offset>0
+  tab.onclick=()=>refresh(k,offset)
+ }
+ a.text((date.getMonth()+1)+'-'+date.getDate(),73,13.7,21.8,4.4,'dateLabel')
+ const calendar=a.place('input',72,13,24,5.8)
+ calendar.type='date';calendar.setAttribute('aria-label','选择日期')
+ calendar.style.opacity=0
+ const iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
+ calendar.value=iso(date);calendar.max=iso(now)
+ calendar.onclick=()=>calendar.showPicker?.()
+ calendar.onchange=()=>{if(calendar.value&&calendar.validity.valid)refresh(k,Math.round((Date.parse(calendar.value)-Date.parse(iso(now)))/86400000))}
+ const select=a.place('select',73,19.5,24,4.2)
+ select.setAttribute('aria-label','切换硬件')
+ select.add(new Option('⇄ '+(s?.split(' ')[0]||'暂无设备'),'',true,true))
+ for(const item of sources)select.add(new Option(item,item))
+ select.onchange=()=>{if(select.value)monitor(p,select.value,prev,k,day)}
+ if(keys.length&&keys.length!==6){
+  const strip=a.place('div',3,19.4,69,4.4);strip.style.background='#f2f5f9'
+ }
+ ;(keys.length?keys:[0,1,2,3,4,5]).forEach((id,i)=>{
+  const tab=a.hit(metrics[id][0],2.5+i*11.55,19.3,11.55,4.6,()=>refresh(id))
+  if(keys.length&&keys.length!==6){tab.textContent=metrics[id][0];tab.className='metricTab';tab.setAttribute('aria-pressed',k===id)}
+ })
+ const bottom=[62,66.6,62,64.5,56,51][k]||62
+ if(!dayRows.length){
+  a.text(s?'当日暂无测量记录':'暂无健康设备',6,26.5,88,bottom-27.5,'monitorEmpty')
+  return
+ }
+ const history=()=>{
+  if(sourceSample&&(k===0||k===3))return monitor(p,s,prev,k,day,!expanded)
+  const items=sourceSample?designReadings[k]:dayRows.map(r=>[r.time,r.values[k]])
+  show(metrics[k][0]+'记录',()=>items.map(([time,value])=>box(info(time,value+' '+metrics[k][1]))).join(''),()=>refresh())
+ }
+ const values=dayRows.map(r=>r.values[k])
+ if(!sourceSample){
+  const chart=a.place('div',6,26.5,88,bottom-27.7)
+  chart.className='metricPlot'
+  const points=values.map(v=>parseFloat(v)).reverse()
+  const unit=metrics[k][1]
+  const mean=nums=>+(nums.reduce((v,n)=>v+n,0)/nums.length).toFixed(1)
+  const value=k>=3?values[0]:mean(points)
+  chart.innerHTML='<strong>'+metrics[k][0]+' · '+(k===1||k>=3?'最近一次':'当日平均')+'</strong><div>'+esc(value)+' <small>'+unit+'</small></div>'
+  if(k===1){
+   const lower=values.map(v=>+v.split('/')[1])
+   chart.innerHTML='<strong>今日平均血压</strong><div class="pressure"><span>收缩压<br><b>'+value+'</b> mmHg</span><span>舒张压<br><b>'+mean(lower)+'</b> mmHg</span></div>'
+  }
+  if(k<3)chart.innerHTML+='<section>最高 '+Math.max(...points)+'　　 最低 '+Math.min(...points)+'　　 测量 '+points.length+' 次</section>'
+  if(points.length<2)chart.innerHTML+='<p>最近测量　'+esc(dayRows[0].time)+'</p>'
+  else{
+   const series=[points]
+   if(k===1)series.push(values.map(v=>+v.split('/')[1]).reverse())
+   const low=Math.min(...series.flat()),high=Math.max(...series.flat())
+   chart.innerHTML+='<svg viewBox="0 0 300 110">'+series.map((line,i)=>'<polyline fill="none" stroke="'+(i?'#ff8b31':'#2482ff')+'" stroke-width="2" points="'+line.map((v,j)=>[8+284*j/(line.length-1),98-86*(v-low)/Math.max(1,high-low)]).join(' ')+'"/>').join('')+'</svg>'
+  }
+  chart.innerHTML+='<button>查看测量记录（'+values.length+' 条）　›</button>'
+  chart.querySelector('button').onclick=history
+ }else{
+  a.hit(expanded?'收起测量记录':'查看测量记录',6,bottom-6,88,6,history)
+  if(k===3||k===4){
+   const label=a.text((date.getMonth()+1)+'月'+date.getDate()+'日 14时–15时',k===3?49:48,k===3?43:38.4,29,1.8,'chartTime')
+   label.style.pointerEvents='none'
+  }
+ }
+}

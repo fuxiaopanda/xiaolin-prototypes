@@ -324,6 +324,7 @@ function instrument(p,s){
 const online=(p,s)=>instrument(p,s).robot===p.dev&&!!p.dev
 const measures=s=>kinds[s.split(' ')[0]]||[]
 function hardware(){
+ if(!pad)return hardwareList()
  if(!allowed('hardware'))return denied()
  const p=person();if(!p)return users()
  show(pad?'设备管理':'智能硬件管理',()=>scope()+(p.hw.map(s=>{
@@ -334,18 +335,18 @@ function hardware(){
  }).join('')||box(info('尚未添加智能硬件',allowed('hardware')?'添加后可在这里查看连接状态和测量记录。':'请联系设备管理员添加。')))+
  (allowed('hardware')?wide('＋ 添加智能硬件',addHardware):'')+(allowed('health')?btn('健康监测',()=>health(),'wide'):''))
 }
-function addHardware(){
+function addHardware(target=person()){
  if(!allowed('hardware'))return denied()
  if(pad)return hardwareForm()
  parent.explainPage('添加智能硬件')
  const a=art('57',hardware)
  a.arrow()
- ;['毫米波雷达','血压计','血氧仪','跌倒摄像头','智能手表','蓝牙耳机'].forEach((type,i)=>a.hit(type,4+i%2*47,23+Math.floor(i/2)*25,44,24,()=>hardwareForm(type)))
+ ;['毫米波雷达','血压计','血氧仪','跌倒摄像头','智能手表','蓝牙耳机'].forEach((type,i)=>a.hit(type,4+i%2*47,23+Math.floor(i/2)*25,44,24,()=>hardwareForm(type,target)))
 }
-function hardwareForm(type){
- const p=person(),used=sn=>D.people.some(x=>x.hw.some(s=>s.endsWith(' '+sn)))
+function hardwareForm(type,p=person()){
+ const used=sn=>D.people.some(x=>x.hw.some(s=>s.endsWith(' '+sn)))
  let i=5;while(used('S'+i))i++
- show('添加智能硬件',()=>box(info(p.name,current().name)+line('<label>设备类型<select id="kind">'+Object.keys(kinds).map(k=>'<option '+(k===type?'selected':'')+'>'+k+'</option>').join('')+'</select></label>')+input('sn','设备编号','S'+i,20)+hint(pad?'请将设备放在小林附近，添加时会同时连接。':'绑定后，请在小林的设备管理中连接。'))+
+ show('添加智能硬件',()=>box((pad?info(p.name,current().name):'')+line('<label>设备类型<select id="kind">'+Object.keys(kinds).map(k=>'<option '+(k===type?'selected':'')+'>'+k+'</option>').join('')+'</select></label>')+input('sn','设备编号','S'+i,20)+hint(pad?'请将设备放在小林附近，添加时会同时连接。':'绑定后，请在小林的设备管理中连接。'))+
  wide(pad?'添加并连接':'绑定设备',()=>{
  let sn=value('sn').toUpperCase()
  if(!/^[A-Z0-9-]{1,20}$/.test(sn)||used(sn))return err('请填写未绑定的设备编号，可用字母、数字和短横线')
@@ -360,6 +361,7 @@ function connect(s){
 }
 let selectedDevice
 function health(p=person(),selected,prev=repaint){
+ if(!pad)return monitor(p,selected,prev)
  if(!allowed('health',p))return denied()
  if(!p||p!==person())return users()
  const all=[...p.hw,...Object.keys(p.instruments||{}).filter(s=>!p.hw.includes(s)&&p.instruments[s].rows.length)]
@@ -694,6 +696,8 @@ function sync(){
  }
  D=next
  if(old.signal&&!next.signal)return repaint()
+ if(!pad&&root.querySelector('.hardwareList'))return hardwareList()
+ if(!pad&&root.querySelector('.monitorPage'))return monitor(person(),selectedDevice)
  if(document.querySelector('#care header span')?.textContent===(pad?'设备管理':'智能硬件管理')&&person())return hardware()
  if(document.querySelector('#care header span')?.textContent==='健康监测'&&person())return health(person(),selectedDevice)
  if(!call&&(!pad||page<208||page>226)){close();go(page,pad?true:1)}
