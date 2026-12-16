@@ -70,21 +70,24 @@ function scanRobot(){
  const id=requested||nextRobot()
  const a=art('ref6',adminLogin)
  a.hit('扫码绑定',9,65,82,8,scanner)
- a.hit('如何获取二维码',17,73,66,7,()=>{
+ a.hit('如何获取二维码',17,73,66,7,help)
+ function help(){
+ parent.describe(4,'如何获取二维码')
  const b=art('ref7',scanRobot);b.arrow()
  b.place('div',33,64,34,16).innerHTML=qr('robot',id)
- b.hit('扫码绑定',4,88,92,9,scanner)
- })
- function scanner(){
- const b=art('ref8',scanRobot);b.arrow()
- b.hit('扫描设备码',7,19,86,50,confirmDevice)
- b.hit('下一步',9,78,82,6.5,confirmDevice,'下一步')
+ b.hit('扫码绑定',4,88,92,9,()=>scanner(help))
  }
- function confirmDevice(){
+ function scanner(prev=scanRobot){
+ parent.describe(4,'扫描设备码')
+ const b=art('ref8',prev);b.arrow()
+ b.hit('扫描设备码',7,19,86,50,()=>confirmDevice(prev))
+ b.hit('下一步',9,78,82,6.5,()=>confirmDevice(prev),'下一步')
+ }
+ function confirmDevice(prev){
  wizard(4,'确认绑定',()=>box(info('小林机器人',code({id})))+wide('绑定小林',()=>{
  if(D.devs.some(d=>d.id===id)||D.removed.some(d=>d.id===id))return err('该设备已绑定或已移除，请返回双码页选择新设备。')
  preview=null;D.devs.push({id,name:'小林 '+id,admin:true});D.app=id;D.setup={id};save();enroll()
- }),scanRobot)
+ }),()=>scanner(prev))
  }
 }
 function enroll(){
@@ -94,7 +97,7 @@ function enroll(){
 function handoff(){
  const p=D.people.find(v=>v.id===D.setup?.pid)
  if(!p)return enroll()
- wizard(5,'被监护人已添加',()=>box(info(p.name,p.phone+' · '+(p.face?'已录入人脸':'待录入人脸'))+line('已绑定 '+short(owner(p))))+wide('完成',finishSetup))
+ wizard(5,'被监护人已添加',()=>box(info(p.name,p.phone+' · '+(p.face?'已录入人脸':'待录入人脸'))+line('已绑定 '+short(owner(p))))+wide('完成',finishSetup),users)
  parent.describe(5,'被监护人已添加','点击第 6 步转到小林平板，为已绑定的机器人配网。')
 }
 function startSetup(){

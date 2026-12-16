@@ -136,7 +136,7 @@ function menu(title,items=[],content=''){
 panel.onclick=e=>{if(e.target===panel)closePanel()}
 function home(n=73){stack.length=0;go(n,true)}
 function flip(dir=1){const seq=[73,74,273];home(seq[(Math.max(0,seq.indexOf(page))+dir+3)%3])}
-function back(){if(Care.back())return;if(voiceMode)return voiceBack();if(!panel.hidden)return closePanel();let [n,y]=stack.pop()||[73,0];go(n,true);view.scrollTop=y}
+function back(){if(Care.back())return;if(voiceMode)return voiceBack();if(!panel.hidden)return closePanel();let [n,y,resume]=stack.pop()||[73,0];go(n,true);view.scrollTop=y;resume?.()}
 let film=-1,role=-1,filter=0,photo=false
 const films=['兰香如故','无可替代','美人谷','此处通往繁星','长风渡','山河故人','甄嬛传','余红旧事','魅影神捕']
 const replaced=[0,1,3,6]

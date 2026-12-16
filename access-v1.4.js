@@ -49,7 +49,7 @@ function selectDevice(d){
  else{D.app=d.id;if(target)D.view[d.id]=target.id;save()}
  exit()
 }
-function devices(){
+function devices(prev=repaint){
  if(pad)return loginHere()
  if(!admin()&&current()&&!allowed('devices'))return denied()
  const options=D.devs.filter(d=>accountFor(d)==null||members(d).length)
@@ -58,10 +58,10 @@ function devices(){
  '<div class="deviceList">'+options.map(d=>'<div class="deviceOption '+(selected===d?'selected':'')+'" data-device="'+d.id+'"><span class="robotPic"></span>'+btn(d.name,()=>{
  selected=d
  document.querySelectorAll('#care .deviceOption').forEach(el=>{const checked=+el.dataset.device===d.id;el.classList.toggle('selected',checked);el.querySelector('button').setAttribute('aria-pressed',checked)})
- },'robotName')+'<span class="role">'+roleOf(d)+'</span>'+(accountFor(d)==null?btn('管理',()=>show('管理小林',()=>box(info(d.name,code(d)))+wide('修改名称',()=>rename(d))+btn('移除设备',()=>removeDevice(d),'wide danger'),devices)):'')+'</div>').join('')+'</div>'+
+ },'robotName')+'<span class="role">'+roleOf(d)+'</span>'+(accountFor(d)==null?btn('管理',()=>show('管理小林',()=>box(info(d.name,code(d)))+wide('修改名称',()=>rename(d))+btn('移除设备',()=>removeDevice(d),'wide danger'),caller())):'')+'</div>').join('')+'</div>'+
  (!options.length?hint('暂无可查看的小林设备'):'')+
- wide('确定',()=>selected?selectDevice(selected):repaint())+btn('取消',repaint,'wide subtle')+
- (preview?btn('退出预览',stopPreview,'wide'):admin()?btn('恢复初始数据',()=>confirmIt('恢复初始数据','确定恢复初始数据？',()=>{D=seed();save();D=read();save();exit()},devices),'wide subtle'):'')+'</div>')
+ wide('确定',()=>selected?selectDevice(selected):repaint())+btn('取消',prev,'wide subtle')+
+ (preview?btn('退出预览',stopPreview,'wide'):admin()?btn('恢复初始数据',()=>confirmIt('恢复初始数据','确定恢复初始数据？',()=>{D=seed();save();D=read();save();exit()},caller()),'wide subtle'):'')+'</div>',prev)
  const el=document.getElementById('care');el.classList.add('switching')
  for(const option of el.querySelectorAll('.deviceOption')){
  option.querySelector('button').setAttribute('aria-pressed',option.classList.contains('selected'))

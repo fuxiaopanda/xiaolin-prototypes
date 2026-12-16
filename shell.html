@@ -43,6 +43,11 @@ let current
 function dismiss(){document.querySelectorAll('aside').forEach(a=>a.classList.remove('open','focus'));$('#veil').classList.remove('on')}
 function showSide(id){dismiss();$('#'+id).classList.add('open');$('#veil').classList.add('on')}
 function openReleaseNotes(){showSide('notes');$('#notes').classList.add('focus');$('#notes').scrollTop=0;setTimeout(()=>$('#notes').classList.remove('focus'),1800)}
+let guideUrl
+function captureNotes(){
+ const notes=$('#details'),nodes=[...notes.childNodes],y=$('#notes').scrollTop
+ return ()=>{notes.replaceChildren(...nodes);$('#notes').scrollTop=y}
+}
 function scenario(label,run){
  const button=document.createElement('button')
  button.className='action';button.textContent=label
@@ -65,7 +70,7 @@ const tips=['扫描下载码，进入安装页。','安装完成后打开智慧�
 // PAGE_GUIDE
 function describe(step,title,tip){
  const box=$('#details')
- const old=box.querySelector('a[href^=blob]');if(old)URL.revokeObjectURL(old.href)
+
  box.replaceChildren()
  const heading=document.createElement('strong')
  heading.textContent=title
@@ -98,7 +103,7 @@ function describe(step,title,tip){
   list.append(button)
  })
  const link=document.createElement('a')
- link.className='action';link.style.display='block';link.target='_blank';link.href=URL.createObjectURL(new Blob([data.flow],{type:'image/svg+xml'}));link.textContent='查看登录流程图 ↗'
+ link.className='action';link.style.display='block';link.target='_blank';link.href=guideUrl??=URL.createObjectURL(new Blob([data.flow],{type:'image/svg+xml'}));link.textContent='查看登录流程图 ↗'
  const note=document.createElement('small')
  note.textContent='原型使用示例资料，验证码 123456。页面跳转可直接预览，摄像头、短信、通话和音视频服务未接入。'
  const guide=document.createElement('details')

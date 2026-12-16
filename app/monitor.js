@@ -10,10 +10,10 @@ const designReadings=[
  [['14:00–15:00',24]],[['15:58',1.29]]
 ]
 // Coordinates follow the 375 × 812 Android artboards.
-function hardwareList(){
+function hardwareList(prev=repaint){
  close()
  parent.explainPage('智能硬件管理')
- const a=art(55,repaint)
+ const a=art(55,prev)
  a.layer.classList.add('hardwareList')
  a.arrow()
  a.text('智能硬件管理',24,6.4,52,4.4,'deviceTitle')
@@ -21,7 +21,7 @@ function hardwareList(){
   p.hw.map(s=>({p,s,connected:online(p,s),h:instrument(p,s)})))
  const query=a.field('搜索硬件','',15,13.5,63,5,40)
  query.placeholder='搜索'
- const plus=a.hit('添加智能硬件',82,12,15,8,()=>addHardware(person()))
+ const plus=a.hit('添加智能硬件',82,12,15,8,()=>addHardware(person(),()=>hardwareList(prev)))
  if(!current()||!person()||!allowed('hardware')){
   plus.onclick=()=>parent.describe(0,'添加智能硬件','请先在用户管理中选择已获硬件管理权限的被监护人。')
  }
@@ -60,7 +60,7 @@ function hardwareList(){
    }
    if(isDesignSample(p,s,h.rows))row.querySelector('.hwInfo').innerHTML='S1<br>今日健康数据'
    row.querySelector('.hwState').classList.toggle('offline',!connected)
-   row.onclick=()=>hardwareDetail(p,s)
+   row.onclick=()=>hardwareDetail(p,s,()=>hardwareList(prev))
    const sync=row.querySelector('.hwSync')
    sync.disabled=!connected||!write()||!measures(s).length
    sync.onclick=e=>{e.stopPropagation();syncMeasurement(p,s);draw()}
@@ -76,19 +76,19 @@ function syncMeasurement(p,s){
  rows.unshift({time:new Date().toLocaleString('zh-CN'),values:[98-i%3,(123+i)+'/'+(79-i),[72,78,75,73,76][i],3280+i*210,130+i*9,(1.9+i*.12).toFixed(2),(36.4+i*.1).toFixed(1),(5.1+i*.1).toFixed(1)]})
  save()
 }
-function hardwareDetail(p,s){
+function hardwareDetail(p,s,list=hardwareList){
  const h=instrument(p,s)
  const remove=()=>confirmIt('解绑设备','确认解绑 '+esc(s)+'？历史数据将保留。',()=>{
-  h.robot=null;p.hw=p.hw.filter(v=>v!==s);save();hardwareList()
- },()=>hardwareDetail(p,s))
- const detail=()=>hardwareDetail(p,s)
+  h.robot=null;p.hw=p.hw.filter(v=>v!==s);save();list()
+ },()=>hardwareDetail(p,s,list))
+ const detail=()=>hardwareDetail(p,s,list)
  if(!s.startsWith('智能手表 ')||!allowed('health',p)){
   return show('设备详情',()=>box(info(s,online(p,s)?'已连接':'未连接'))+
-   (allowed('health',p)&&measures(s).length?wide('健康监测',()=>monitor(p,s,detail)):'')+btn('解绑设备',remove,'wide danger'),hardwareList)
+   (allowed('health',p)&&measures(s).length?wide('健康监测',()=>monitor(p,s,detail)):'')+btn('解绑设备',remove,'wide danger'),list)
  }
  close()
  parent.explainPage('设备详情')
- const a=art(56,hardwareList)
+ const a=art(56,list)
  a.arrow()
  const fixture=isDesignSample(p,s,h.rows)
  const values=fixture?[98,'126/86',76,5280,186,1.29]:h.rows[0]?.values||[]
@@ -125,7 +125,7 @@ function monitor(p,selected,prev=repaint,k=0,day=0,expanded=false){
  parent.describe(0,'健康监测 · '+metrics[k][0],'按日期查看'+metrics[k][0]+'数据。点击右侧设备名称切换数据来源，点击测量记录查看明细。')
  const sourceSample=isDesignSample(p,s,rows)&&day===0
  const board=expanded&&sourceSample?({0:42,3:51})[k]:[41,44,45,50,53,54][k]
- const a=art(board||41,prev)
+ const a=art(board||41,expanded?()=>refresh():prev)
  a.layer.classList.add('monitorPage')
  a.arrow()
  const weekdays=['日','一','二','三','四','五','六']
