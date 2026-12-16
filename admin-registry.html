@@ -1,5 +1,26 @@
 <style>
-.registry{padding:20px;color:#303133}.registry h1{font-size:20px;margin:0 0 6px}.registry .muted{color:#606266}.registry .tools,.registry footer{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}.registry input,.registry select,.registry textarea{font:inherit;padding:8px;border:1px solid #dcdfe6;border-radius:4px;min-width:0;background:white;color:inherit}.registry button{font:inherit;cursor:pointer;color:#1769ae;background:#edf6ff;border:1px solid #b4d9fc;border-radius:4px;padding:7px 13px}.registry .primary{background:#197bd4;color:white;border-color:#197bd4}.registry .tableWrap{overflow:auto;background:white;border:1px solid #e3e8ef;border-radius:6px}.registry table{width:100%;border-collapse:collapse;text-align:left}.registry th,.registry td{padding:12px;border-bottom:1px solid #ebeef5;vertical-align:top}.registry th{background:#f5f7fa;white-space:nowrap}.registry dialog{border:1px solid #dfe7f3;border-radius:8px;width:min(820px,94vw);max-height:88vh;color:#303133;padding:22px}.registry dialog::backdrop{background:#16253666}.registry fieldset{border:1px solid #dfe7f3;margin:12px 0;padding:12px}.registry .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}.registry label{display:grid;gap:4px}.registry .span{grid-column:1/-1}.registry .deviceRow{display:grid;grid-template-columns:repeat(4,minmax(95px,1fr)) auto;gap:8px;margin:7px 0}.registry .deviceRows{overflow:auto}.registry .error{color:#b32e37}.registry dl{display:grid;grid-template-columns:minmax(100px,24%) 1fr;gap:8px}.registry dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.registry .files{display:grid;gap:6px;margin:8px 0}
+.registry .section-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.registry h1{font-size:16px;margin:0;font-weight:600}
+.registry .muted,#registryStatus{font-size:12px;color:var(--text3)}
+.registry .form-body{padding:18px 24px;overflow:auto}
+.registry dialog{border:0;padding:0;width:min(820px,94vw);max-height:86vh;border-radius:6px;color:var(--text);box-shadow:0 12px 32px rgba(0,0,0,.25)}
+.registry dialog::backdrop{background:rgba(0,0,0,.5)}
+.registry dialog form{display:flex;flex-direction:column;max-height:86vh}
+.registry fieldset{border:1px solid var(--border-light);border-radius:4px;margin:16px 0;padding:12px}
+.registry .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.registry .fields label{display:grid;gap:4px;color:var(--text2);font-size:13px}
+.registry .fields :is(input,select,textarea),.registry .deviceRow input{width:100%;min-width:0}
+.registry textarea.input{height:72px;padding:8px 10px;font-family:inherit;resize:vertical}
+.registry input[type=file]{padding:4px 10px}
+.registry .span{grid-column:1/-1}
+.registry .deviceRow{display:grid;grid-template-columns:repeat(4,minmax(95px,1fr)) auto;gap:8px;margin:7px 0}
+.registry .deviceRows{overflow:auto}
+.registry .error{color:var(--danger);margin:0 24px}
+.registry dl{display:grid;grid-template-columns:minmax(110px,24%) 1fr;gap:10px 12px;font-size:13px}
+.registry dt{color:var(--text3)}
+.registry dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.registry .files{display:grid;justify-items:start;gap:6px;margin:8px 0}
+.registry td:last-child .btn-text+ .btn-text{margin-left:12px}
 </style>
 <script>
 (async function(){
@@ -14,7 +35,7 @@
  document.querySelector('.sidebar a[href="?registry='+mode+'"]')?.classList.add('active');
  const root=document.querySelector('.content');
  root.classList.add('registry');
- root.innerHTML='<h1>'+title+'</h1><p class="muted">演示记录保存在当前浏览器</p><div class="tools"><label>查询<input id="registrySearch" type="search" placeholder="'+(release?'版本号、内容或人员':'序列号、固件或核验人员')+'"></label><label>产品<select id="registryType"><option value="">全部</option><option>小林</option><option>魔力盒</option></select></label><button class="primary" id="registryAdd">＋ 新增记录</button></div><p id="registryStatus" role="status"></p><div class="tableWrap"><table><thead></thead><tbody></tbody></table></div><dialog id="registryDialog"><form></form></dialog>';
+ root.innerHTML='<div class="card"><div class="section-head"><h1>'+title+'</h1><span class="muted">演示记录保存在当前浏览器</span></div><div class="filter"><label class="f-item"><span class="lbl">查询</span><input class="input" id="registrySearch" type="search" placeholder="'+(release?'版本号、内容或人员':'序列号、固件或核验人员')+'"></label><label class="f-item"><span class="lbl">产品</span><select class="select" id="registryType"><option value="">全部</option><option>小林</option><option>魔力盒</option></select></label><button class="btn btn-primary" id="registryAdd">＋ 新增记录</button></div><p id="registryStatus" role="status"></p><div class="table-wrap"><table class="el"><thead></thead><tbody></tbody></table></div></div><dialog id="registryDialog"><form></form></dialog>';
  const q=s=>root.querySelector(s);
  const message=q('#registryStatus'),dialog=q('dialog'),form=q('form');
  const fields=release?[
@@ -30,9 +51,9 @@
  const columns=release?['发版时间','产品','版本号','更新提醒','强更','记录人员','操作']:['出厂时间','设备类型','出厂目的','设备数量','达标率','退回 / 更换','核验人员','操作'];
  const deviceFields=['序列号','IP 地址','MAC 地址','固件版本'];
  const node=(tag,txt)=>{const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;return e};
- function button(txt,action){const e=node('button',txt);e.type='button';e.onclick=action;return e}
+ function button(txt,action){const e=node('button',txt);e.type='button';e.className='btn';e.onclick=action;return e}
  const head=node('tr');columns.forEach(c=>head.append(node('th',c)));q('thead').append(head);
- let db,records=[];
+ let db,records=[],body;
  const request=r=>new Promise((resolve,reject)=>{r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});
  try{
  const open=indexedDB.open('xiaolin-admin-registry',1);
@@ -54,7 +75,7 @@
  const row=node('tr');
  const cells=release?[x.time,x.type,x.version,x.remind,x.force,x.recorder]:[x.time,x.type,x.purpose,x.devices.length,x.quality+'%',x.returns+' / '+x.replacements,x.inspector];
  cells.forEach(v=>row.append(node('td',String(v).replace('T',v===x.time?' ':'T'))));
- const actions=node('td');actions.append(button('详情',()=>details(x)),' ',button('编辑',()=>edit(x)));row.append(actions);tbody.append(row)
+ const actions=node('td');for(const action of [button('详情',()=>details(x)),button('编辑',()=>edit(x))]){action.className='btn-text';actions.append(action)}row.append(actions);tbody.append(row)
  }
  message.textContent=rows.length?'共 '+rows.length+' 条记录':'暂无匹配记录';
  }
@@ -63,12 +84,12 @@
  const input=node(type==='select'?'select':type==='textarea'?'textarea':'input');
  if(input.tagName==='INPUT')input.type=type;
  if(type==='select')options.forEach(v=>input.add(new Option(v,v)));
- input.name=key;input.value=value;input.required=true;
+ input.className=type==='select'?'select':'input';input.name=key;input.value=value;input.required=true;
  if(type==='textarea')wrap.className='span';
  wrap.append(input);group.append(wrap);return input
  }
- function reset(heading){form.replaceChildren(node('h2',heading));form.onsubmit=null}
- function fieldsGroup(){const group=node('div');group.className='fields';form.append(group);return group}
+ function reset(heading){const header=node('div');header.className='dialog-h';header.append(node('h3',heading));const close=button('关闭',()=>dialog.close());close.className='btn-text';header.append(close);body=node('div');body.className='form-body';form.replaceChildren(header,body);form.onsubmit=null}
+ function fieldsGroup(){const group=node('div');group.className='fields';body.append(group);return group}
  function edit(record={}){
  reset((record.id?'编辑':'新增')+title+'记录');
  const group=fieldsGroup();
@@ -79,7 +100,7 @@
  }
  let files=[...(record.files||[])],list;
  if(release){
- const section=node('fieldset');section.append(node('legend','各端更新内容与发版人员'));form.append(section);
+ const section=node('fieldset');section.append(node('legend','各端更新内容与发版人员'));body.append(section);
  for(const label of modules){
  const part=node('div');part.className='fields';section.append(part);
  control(part,'notes-'+label,label+'更新内容','textarea',[],record.modules?.[label]?.notes).required=false;
@@ -90,19 +111,19 @@
  function showFiles(){retained.replaceChildren(...files.map((f,i)=>button('移除 '+f.name,()=>{files.splice(i,1);showFiles()})))}
  showFiles();
  }else{
- const section=node('fieldset');section.append(node('legend','设备清单'));form.append(section);
+ const section=node('fieldset');section.append(node('legend','设备清单'));body.append(section);
  list=node('div');list.className='deviceRows';section.append(list);
  const count=node('p');section.append(count);
  function update(){count.textContent='设备数量 '+list.children.length+' 台'}
  function add(values=[]){
  const row=node('div');row.className='deviceRow';
- deviceFields.forEach((label,i)=>{const e=node('input');e.required=true;e.value=values[i]||'';e.placeholder=label;e.setAttribute('aria-label',label);row.append(e)});
+ deviceFields.forEach((label,i)=>{const e=node('input');e.className='input';e.required=true;e.value=values[i]||'';e.placeholder=label;e.setAttribute('aria-label',label);row.append(e)});
  row.append(button('移除',()=>{if(list.children.length>1){row.remove();update()}}));list.append(row);update()
  }
  (record.devices||[[]]).forEach(add);section.append(button('＋ 添加设备',()=>add()));
  }
  const feedback=node('p');feedback.className='error';feedback.setAttribute('role','alert');
- const footer=node('footer'),submit=node('button','保存记录');submit.className='primary';
+ const footer=node('footer');footer.className='dialog-f';const submit=node('button','保存记录');submit.className='btn btn-primary';
  footer.append(button('取消',()=>dialog.close()),submit);form.append(feedback,footer);
  form.onsubmit=async e=>{
  e.preventDefault();
@@ -129,7 +150,7 @@
  }
  function details(x){
  reset(title+'详情');
- const dl=node('dl');form.append(dl);
+ const dl=node('dl');body.append(dl);
  function item(k,v){dl.append(node('dt',k),node('dd',v))}
  fields.forEach(([k,label])=>item(label,k==='time'?x[k].replace('T',' '):x[k]));
  if(release){
@@ -138,14 +159,14 @@
  for(const file of x.files)area.append(button('下载 '+file.name,()=>{
  const url=URL.createObjectURL(file),a=node('a');a.href=url;a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)
  }));
- if(!x.files.length)area.append(node('span','暂无附件'));form.append(area)
+ if(!x.files.length)area.append(node('span','暂无附件'));body.append(area)
  }else{
  item('设备数量',String(x.devices.length));
- const table=node('table'),header=node('tr');deviceFields.forEach(k=>header.append(node('th',k)));table.append(header);
+ const table=node('table');table.className='el';const header=node('tr');deviceFields.forEach(k=>header.append(node('th',k)));table.append(header);
  for(const data of x.devices){const row=node('tr');data.forEach(v=>row.append(node('td',v)));table.append(row)}
- const wrap=node('div');wrap.className='tableWrap';wrap.append(table);form.append(wrap)
+ const wrap=node('div');wrap.className='table-wrap';wrap.append(table);body.append(wrap)
  }
- const footer=node('footer');footer.append(button('关闭',()=>dialog.close()),button('编辑',()=>{dialog.close();edit(x)}));form.append(footer);dialog.showModal()
+ const footer=node('footer');footer.className='dialog-f';footer.append(button('编辑',()=>{dialog.close();edit(x)}));form.append(footer);dialog.showModal()
  }
  q('#registrySearch').addEventListener('input',render);q('#registryType').addEventListener('change',render);
  q('#registryAdd').onclick=()=>edit();render()
