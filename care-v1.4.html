@@ -105,7 +105,7 @@ function users(){
  if(pad)return repaint()
  if(current()&&!allowed('users'))return denied()
  const d=current();if(!d)return devices()
- show(pad?'切换登录用户':'用户管理',()=>hint((pad?'登录仅改变本机使用者':'切换查看不会改变平板登录用户')+' · '+short(d))+members(d).map(p=>box(flex(avatar(p.name)+info(p.name,((d.def||members(d)[0]?.id)===p.id?'默认呼叫用户':'已绑定')+' · '+(p.nickname||p.name)+' · '+p.phone.slice(0,3)+'****'+p.phone.slice(-4))+btn(p===person()?(pad?'当前登录':'当前查看'):(pad?'切换登录':'切换查看'),()=>{if(preview)preview.person=p.id;else{D.view[d.id]=p.id;save()}exit()},p===person()?'primary':''))+
+ show(pad?'切换登录用户':'用户管理',()=>hint((pad?'登录仅改变本机使用者':'切换查看不会改变平板登录用户')+' · '+short(d))+members(d).map(p=>box(flex(avatar(p.name)+info(p.name,((d.def||members(d)[0]?.id)===p.id?'默认呼叫用户':'已绑定')+' · '+(p.nickname||p.name)+' · '+p.phone.slice(0,3)+'****'+p.phone.slice(-4))+btn(p===person()?(pad?'当前登录':'当前查看'):(pad?'切换登录':'切换查看'),()=>selectWard(p,exit),p===person()?'primary':''))+
  (allowed('profile',p)?line(flex(btn('编辑资料',()=>profile(p))+ (admin()?btn('设为默认',()=>{d.def=p.id;save();users()})+btn('移除',()=>confirmIt('移除用户','解除 '+short(p)+' 与当前小林的绑定，保留历史及智能硬件。',()=>{p.hw.forEach(s=>instrument(p,s).robot=null);p.dev=null;if(d.def===p.id)d.def=null;save();users()},users),'danger'):''))):''))).join('')+(admin()?wide('添加被监护人',()=>addPerson(false)):'')+(allowed('devices')?btn('切换小林',devices,'wide'):''))
 }
 // SETUP_CODE
@@ -610,13 +610,19 @@ function mount(n,b){
  }
  if(n===10||n===11){
  link('告警记录',alarms);link('紧急联系人',contacts);link('健康监测',()=>health());link('智能硬件管理',hardware);link('用户管理',users);link('呼叫记录',calls);link('智能提醒',reminders);
- const picker=chip(b,9,24,65,19,d?.name||'绑定小林',devices)
- picker.classList.add('homeRobot')
- const robotName=document.createElement('span')
- robotName.textContent=picker.textContent
- picker.replaceChildren(robotName)
- picker.title='切换小林'
- picker.setAttribute('aria-label',d?'切换小林，当前为'+d.name:'绑定小林')
+ const picker=chip(b,9,23,68,22,p?.name||'选择被看护人',wardPicker)
+ picker.classList.add('wardPicker')
+ const name=document.createElement('span')
+ name.textContent=picker.textContent
+ picker.replaceChildren(name)
+ picker.title='切换被看护人'
+ picker.setAttribute('aria-label',p?'切换被看护人，当前为'+p.name:'选择被看护人')
+ const robot=host.querySelector('button[title="切换小林"]')
+ robot.classList.add('robotTarget')
+ const caption=document.createElement('span')
+ caption.textContent=d?.name||'绑定小林'
+ robot.append(caption)
+ robot.setAttribute('aria-label',d?'切换小林，当前为'+d.name:'绑定小林')
  const card=host.querySelector('button[title="智能硬件管理"]')
  if(card){
   card.classList.add('hardwareCard')
@@ -629,9 +635,7 @@ function mount(n,b){
  parent.scenario('触发紧急来电',emergency)
  }
  if(n===83){
- chip(b,115,83,73,20,'切换小林',devices)
- showRobot(b,d,9,82,104,21)
- link('设备管理',devices);link('主动关怀',()=>p?go(90):users())
+ link('主动关怀',()=>p?go(90):users())
  }
  if(n===60)chip(b,124,24,72,19,label+' ⌄',users)
  if([90,91,92].includes(n)){

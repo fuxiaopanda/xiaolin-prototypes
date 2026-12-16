@@ -29,10 +29,17 @@ else b(0,18,32,34,'返回',back)
 if(n===10||n===11){
 let second=n===11
 ;(second?[60,61,26,75]:[15,25,41,55]).forEach((k,i)=>b(9+i%2*92,192+Math.floor(i/2)*38,90,37,(second?['互联网医院','智能提醒','用户管理','呼叫记录']:['告警记录','紧急联系人','健康监测','智能硬件管理'])[i],k))
-b(43,269,114,16,'切换功能',second?10:11,1);b(9,300,182,80,'实时监控',12);b(161,20,36,36,'呼叫记录',75);b(25,57,136,109,'切换小林',Care.devices)}
+b(43,269,114,16,'切换功能',second?10:11,1);b(9,300,182,80,'实时监控',12);b(161,20,36,36,'呼叫记录',75);b(25,46,150,106,'切换小林',Care.devices)}
 if(n===77)[79,80,81].forEach((k,i)=>b(8,59+i*57,184,51,['系统消息','紧急消息','消息记录'][i],k))
 if(n===80)b(5,150,190,44,'查看详情',17)
-if(n===83){b(7,80,186,109,'设备管理',55);[90,96,110,102,84,()=>say('当前已是最新版本')].forEach((k,i)=>b(10,216+i*25.5,180,25,['主动关怀','系统设置','意见反馈','关于我们','语言切换','检查更新'][i],k))}
+if(n===83){
+ const source=app.firstElementChild
+ source.style.clipPath='polygon(0 0,100% 0,100% 18%,0 18%,0 88%,100% 88%,100% 100%,0 100%)'
+ const settings=document.createElement('div')
+ settings.className='accountRows'
+ settings.style.backgroundImage='url("'+pics[83]+'")'
+ app.insertBefore(settings,source)
+ ;[90,96,110,102,84,()=>say('当前已是最新版本')].forEach((k,i)=>b(10,108+i*25.5,180,25,['主动关怀','系统设置','意见反馈','关于我们','语言切换','检查更新'][i],k))}
 if(n===96){
  // The settings artwork uses a 200 × 432 coordinate system.
  const list=app.firstElementChild.cloneNode()

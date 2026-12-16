@@ -75,20 +75,37 @@ function loginHere(){
  const p=person()
  tabletLogin({id:d.id,pid:p?.id,preview:true,online:D.setup?.id===d.id&&D.setup.online||'ZHL',settings:true})
 }
-function showRobot(b,d,x,y,w,h){
- const name=d?.name||'绑定设备'
- const button=chip(b,x,y,w,h,name,devices)
- button.classList.add('robotChip')
- button.innerHTML='<span>'+esc(name)+'</span>'+(d?'<em>'+roleOf(d)+'</em>':'')+(allowed('devices')?'⌄':'')
- button.setAttribute('aria-label',name+' · '+(d?roleOf(d):'扫码添加'))
- if(d&&!allowed('devices'))button.onclick=denied
+function selectWard(p,done=repaint){
+ const d=current()
+ if(!d||!members(d).includes(p))return repaint()
+ if(preview)preview.person=p.id
+ else{D.view[d.id]=p.id;save()}
+ selectedDevice=undefined
+ done()
+}
+function wardPicker(){
+ const d=current()
+ if(!d)return devices()
+ if(!allowed('users'))return denied()
+ const list=members(d),active=person()
+ show('切换被看护人',()=>'<div class="deviceSheet wardSheet">'+
+  title('切换被看护人')+hint(d.name)+
+  '<div class="deviceList">'+(list.map(p=>btn(p.name,()=>selectWard(p),'wardRow')).join('')||info('暂无被看护人','请先添加被看护人'))+'</div>'+
+  (!list.length&&admin()?wide('添加被看护人',()=>addPerson(false)):'')+
+  btn('取消',repaint,'wide subtle')+'</div>')
+ q('header').parentElement.classList.add('switching')
+ q('.deviceList').querySelectorAll('button').forEach((button,i)=>{
+  const p=list[i]
+  button.setAttribute('aria-pressed',String(p===active))
+  button.innerHTML=avatar(p.name)+'<span>'+esc(p.name)+'<small>'+esc(p.phone.slice(0,3)+'****'+p.phone.slice(-4))+'</small></span>'
+ })
 }
 function enforceView(n,host){
  if(pad)return
- const rules={'告警记录':'alarms','紧急联系人':'contacts','健康监测':'health','用户管理':'users','智能提醒':'reminders','实时监控':'monitor','主动关怀':'care','紧急消息':'notify','消息记录':'call','来电':'notify','系统消息':'hardware','智能硬件管理':'hardware','切换小林':'devices'}
+ const rules={'告警记录':'alarms','紧急联系人':'contacts','健康监测':'health','用户管理':'users','智能提醒':'reminders','实时监控':'monitor','主动关怀':'care','紧急消息':'notify','消息记录':'call','来电':'notify','系统消息':'hardware','智能硬件管理':'hardware','切换小林':'devices','切换被看护人':'users'}
  for(const el of host.querySelectorAll('button[title]')){
- const key=el.title==='设备管理'?(n===83?'devices':'hardware'):el.title==='呼叫记录'?'call':rules[el.title]
- if(key&&!allowed(key)&&!(key==='devices'&&!current())){
+ const key=el.title==='设备管理'?'hardware':el.title==='呼叫记录'?'call':rules[el.title]
+ if(key&&!allowed(key)&&!(['devices','users'].includes(key)&&!current())){
  el.onclick=denied;el.setAttribute('aria-disabled','true');el.classList.add('blocked')
  }
  }
