@@ -126,14 +126,19 @@ function tabletLogin(session){
  if(!d||!session.online)return startSetup()
  setupPage=7
  const p=members(d).find(v=>v.id===session.pid)
- const a=art('ref33',()=>networkStep(session,()=>codes()))
+ const a=art('ref33',session.settings?repaint:()=>networkStep(session,()=>codes()))
  a.text('手机号登录 · 使用示例信息',6,18,87,5,'welcome')
  a.text(session.number||code(d),16,54.2,68,6.2,'grey')
  const phone=a.field('被监护人手机号',p?.phone||'',19,62.1,62,6.1);phone.id='loginPhone';phone.className='grey'
- a.text('123456',19,70.1,39,6,'grey')
+ if(session.settings){
+ const list=a.place('select',17,69.8,66,6.6)
+ list.setAttribute('aria-label','示例登录账号')
+ for(const member of members(d))list.add(new Option(member.name+' · '+member.phone,member.phone,false,member===p))
+ list.onchange=()=>phone.value=list.value
+ }else a.text('123456',19,70.1,39,6,'grey')
  a.text('✓',18.5,90.8,5,3,'check')
  const step=a.hit('下一步',15,80.9,70,7.2,null,'下一步')
- const back=a.hit('返回上级',85,4,15,11,()=>networkStep(session,()=>codes()),'‹')
+ const back=a.hit('返回上级',85,4,15,11,session.settings?repaint:()=>networkStep(session,()=>codes()),'‹')
  back.style.cssText+=';background:#eaf3ff;color:#142b50;top:5%;height:8%;width:11%'
  step.onclick=()=>{
  const who=members(d).find(v=>v.phone===phone.value.trim())

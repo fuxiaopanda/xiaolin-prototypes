@@ -64,7 +64,7 @@ if(pad&&parent.location.port==='8789'&&['localhost','127.0.0.1','192.168.30.5'].
  })
  document.body.append(relay)
 }
-const current=()=>D.devs.find(d=>d.id===(pad?D.pad:D.app)),members=d=>D.people.filter(p=>p.dev===d?.id),person=()=>members(current()).find(p=>p.id===(pad?D.login:D.view)[current()?.id])||members(current())[0],admin=()=>!pad&&!!current()?.admin,write=()=>pad||admin(),contact=id=>D.contacts.find(c=>c.id===id),owner=p=>D.devs.find(d=>d.id===p?.dev)
+const current=()=>D.devs.find(d=>d.id===(pad?D.pad:preview?.device??D.app)),members=d=>D.people.filter(p=>p.dev===d?.id&&(accountFor(d)==null||p.contacts.includes(accountFor(d)))),person=()=>members(current()).find(p=>p.id===(preview?.person??(pad?D.login:D.view)[current()?.id]))||members(current())[0],admin=()=>!pad&&!preview&&!!current()?.admin,write=()=>pad||admin(),contact=id=>D.contacts.find(c=>c.id===id),owner=p=>D.devs.find(d=>d.id===p?.dev)
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const short=p=>esc(p?.name||'未选择'),code=d=>'XL-2026-'+String(d?.id||0).padStart(4,'0')
 const q=s=>document.querySelector('#care '+s)
@@ -86,10 +86,8 @@ function show(name,body,prev=repaint){
 }
 function confirmIt(name,s,fn,prev){show(name,()=>box(s)+wide('确认',fn)+btn('取消',prev,'wide'),prev)}
 function scope(){
- return flex(btn(current()?.name||'绑定设备',devices,'pill')+btn((pad?'登录 · ':'查看 · ')+(person()?.name||'选择用户')+' ⌄',users,'pill'))+hint(pad?'当前登录 · 本人资料':admin()?'设备管理员':'非管理员 · 紧急联系人 · 仅查看')
-}
-function devices(){
- show(pad?'模拟平板登录':'切换设备',()=>hint(pad?'选择要模拟的机器人，再切换登录用户。':'切换设备仅影响 App 的查看范围。')+D.devs.map(d=>box(flex(info(d.name,code(d)+' · '+(d.admin?'设备管理员':'非管理员'))+btn(d===current()?'当前设备':'切换',()=>{D[pad?'pad':'app']=d.id;save();pad?users():exit()},d===current()?'primary':''))+(d.admin&&!pad?line(flex(btn('改名',()=>rename(d))+btn('移除设备',()=>removeDevice(d),'danger'))):''))).join('')+(!pad&&(admin()||!D.devs.length)?wide('扫码绑定设备',()=>bind()):'')+(!D.devs.length&&!pad?btn('添加紧急联系人',()=>bind(true),'wide'):'')+btn('恢复演示数据',()=>confirmIt('恢复演示数据','将重置此浏览器中的演示记录和用户设置。',()=>{D=seed();save();D=read();save();exit()},devices),'wide'))
+ if(pad)return info(person()?.name||'本人','当前登录')
+ return flex((allowed('devices')?btn(current()?.name||'绑定设备',devices,'pill'):'')+(allowed('users')?btn('查看 · '+(person()?.name||'选择用户')+' ⌄',users,'pill'):'')+hint(roleOf(current())))
 }
 function rename(d){show('修改设备名称',()=>box(input('name','设备名称',d.name,10))+wide('保存',()=>{if(!value('name'))return err('请输入名称');d.name=value('name');save();devices()}),devices)}
 function removeDevice(d){confirmIt('移除设备','移除 '+short(d)+' 后将无法接收该设备的紧急呼叫。设备侧名单、面容与记录将清空，个人历史及硬件仍归本人。',()=>{
@@ -103,9 +101,11 @@ function bind(resume=false){
  },'wide')).join(''),devices)
 }
 function users(){
+ if(pad)return repaint()
+ if(current()&&!allowed('users'))return denied()
  const d=current();if(!d)return devices()
- show(pad?'切换登录用户':'用户管理',()=>hint((pad?'登录仅改变本机使用者':'切换查看不会改变平板登录用户')+' · '+short(d))+members(d).map(p=>box(flex(avatar(p.name)+info(p.name,((d.def||members(d)[0]?.id)===p.id?'默认呼叫用户':'已绑定')+' · '+(p.nickname||p.name)+' · '+p.phone.slice(0,3)+'****'+p.phone.slice(-4))+btn(p===person()?(pad?'当前登录':'当前查看'):(pad?'切换登录':'切换查看'),()=>{(pad?D.login:D.view)[d.id]=p.id;save();exit()},p===person()?'primary':''))+
- ((pad&&p===person())||admin()?line(flex(btn('编辑资料',()=>profile(p))+ (admin()?btn('设为默认',()=>{d.def=p.id;save();users()})+btn('移除',()=>confirmIt('移除用户','解除 '+short(p)+' 与当前小林的绑定，保留历史及智能硬件。',()=>{p.hw.forEach(s=>instrument(p,s).robot=null);p.dev=null;if(d.def===p.id)d.def=null;save();users()},users),'danger'):''))):''))).join('')+(admin()?wide('添加被监护人',()=>addPerson(false)):'')+btn(pad?'选择模拟平板':'切换设备',devices,'wide'))
+ show(pad?'切换登录用户':'用户管理',()=>hint((pad?'登录仅改变本机使用者':'切换查看不会改变平板登录用户')+' · '+short(d))+members(d).map(p=>box(flex(avatar(p.name)+info(p.name,((d.def||members(d)[0]?.id)===p.id?'默认呼叫用户':'已绑定')+' · '+(p.nickname||p.name)+' · '+p.phone.slice(0,3)+'****'+p.phone.slice(-4))+btn(p===person()?(pad?'当前登录':'当前查看'):(pad?'切换登录':'切换查看'),()=>{if(preview)preview.person=p.id;else{D.view[d.id]=p.id;save()}exit()},p===person()?'primary':''))+
+ (allowed('profile',p)?line(flex(btn('编辑资料',()=>profile(p))+ (admin()?btn('设为默认',()=>{d.def=p.id;save();users()})+btn('移除',()=>confirmIt('移除用户','解除 '+short(p)+' 与当前小林的绑定，保留历史及智能硬件。',()=>{p.hw.forEach(s=>instrument(p,s).robot=null);p.dev=null;if(d.def===p.id)d.def=null;save();users()},users),'danger'):''))):''))).join('')+(admin()?wide('添加被监护人',()=>addPerson(false)):'')+(allowed('devices')?btn('切换设备',devices,'wide'):''))
 }
 // SETUP_CODE
 function addPerson(resume,setup=false,phoneHint=''){
@@ -123,7 +123,8 @@ function addPerson(resume,setup=false,phoneHint=''){
  }),users)
 }
 function profile(p,draft={}){
- const a=art(pad?'ref84':'ref69',users)
+ if(!allowed('profile',p))return denied()
+ const a=art(pad?'ref84':'ref69',pad?repaint:users)
  a.arrow()
  const field=(label,v,tablet,phone)=>a.field(label,v,...(pad?tablet:phone),label==='手机号'?11:8)
  const nick=field('昵称',draft.nick??p.nickname??p.name,[23,55,65,6],[19,51,73,5])
@@ -138,7 +139,7 @@ function profile(p,draft={}){
  if(draft.face||p.face)a.text('面容已录入',...(pad?[34,39,32,5]:[32,29,36,5]),'verified').style.pointerEvents='none'
  a.hit('体征阈值',...(pad?[49,10,31,8]:[50,5,30,8]),()=>{if(pad){close();go(86)}else limits(p)})
  a.hit('健康监测',30,pad?79:75,40,5.5,()=>health(p),'健康监测').className='soft'
- const saveButton=a.hit('保存',4,pad?85:84,92,9,()=>{Object.assign(p,{face:draft.face||p.face,sex:pick.value,name:name.value.trim(),nickname:nick.value.trim(),phone:phone.value});save();users()})
+ const saveButton=a.hit('保存',4,pad?85:84,92,9,()=>{Object.assign(p,{face:draft.face||p.face,sex:pick.value,name:name.value.trim(),nickname:nick.value.trim(),phone:phone.value});save();pad?repaint():users()})
  const submit=saveButton.onclick
  saveButton.onclick=()=>{
  if(!name.value.trim()||!/^1\d{10}$/.test(phone.value)||D.people.some(v=>v!==p&&v.phone===phone.value))return a.text('请核对姓名和手机号，号码不可重复。',4,pad?79:75,92,6,'warn')
@@ -153,6 +154,7 @@ function limits(p){
 const eligible=p=>p.contacts.map(contact).filter(c=>c?.status==='已通过')
 const linked=c=>D.people.filter(p=>p.contacts.includes(c.id))
 function contacts(other=false){
+ if(!allowed('contacts'))return denied()
  const p=person()
  if(!current())return devices()
  if(!p)return users()
@@ -173,31 +175,38 @@ function library(){
  show('联系人资料库',()=>hint('相同手机号共用一份资料。解除关联后仍可重新添加。')+D.contacts.filter(c=>!pad||linked(c).includes(person())||c.creator===person().id).map(c=>box(flex(info(c.name,c.phone)+btn('关联管理',()=>editContact(c))))).join(''),contacts)
 }
 function detail(c){
- show('联系人详情',()=>box(info(c.name,c.phone+' · '+c.status)+line('音色与风格 · '+esc(c.style))+line('常用语 · '+esc(c.word||'今天过得怎么样？')))+title('关联的被监护人')+linked(c).filter(p=>pad?p===person():p.dev).map(p=>box(short(owner(p))+' · '+short(p))).join('')+(write()?wide('编辑与关联',()=>editContact(c)):'')+(c.status==='已通过'?btn('发起通话',()=>dial(c),'wide'):''),contacts)
+ show('联系人详情',()=>box(info(c.name,c.phone+' · '+c.status)+line('音色与风格 · '+esc(c.style))+line('常用语 · '+esc(c.word||'今天过得怎么样？')))+title('关联的被监护人')+linked(c).filter(p=>pad||!admin()?p===person():owner(p)?.admin).map(p=>box(short(owner(p))+' · '+short(p))).join('')+(write()?wide('编辑与关联',()=>editContact(c)):'')+(admin()?btn('预览联系人视角',()=>previewAs(c),'wide'):'')+(c.status==='已通过'&&allowed('call')?btn('发起通话',()=>dial(c),'wide'):''),contacts)
 }
 function editContact(old){
  const p=person();if(!write()||!p)return
  const people=pad?[p]:D.people.filter(x=>owner(x)?.admin)
  show(old?'编辑联系人':'添加紧急联系人',()=>box(input('phone','注册手机号',old?.phone||'',11)+hint('演示账号 13900000001–06、13900000007，或其他已绑定老人的手机号。请勿填写真实信息。')+input('name','昵称',old?.name||'',10)+input('word','常用语',old?.word||'',32)+input('style','音色与风格',old?.style||'温柔',8))+
- box('<strong>关联被监护人</strong>'+people.map(x=>'<label><input type="checkbox" value="'+x.id+'" '+((old?x.contacts.includes(old.id):x===p)?'checked':'')+'>'+short(x)+' · '+short(owner(x))+'</label>').join(''))+
+ box('<strong>关联被监护人</strong>'+people.map(x=>'<label><input class="association" type="checkbox" value="'+x.id+'" '+((old?x.contacts.includes(old.id):x===p)?'checked':'')+'>'+short(x)+' · '+short(owner(x))+'</label><div class="permissionSlot"></div>').join(''))+
  wide('保存联系人',()=>{
  let phone=value('phone'),name=value('name'),style=value('style'),word=value('word')
  let c=D.contacts.find(a=>a.phone===phone),elder=D.people.find(x=>x.phone===phone&&x.dev)
  if(!c&&!elder&&phone!=='13900000007')return err('该手机号未注册，不能添加为紧急联系人')
  if(old&&old.phone!==phone)return err('手机号是联系人唯一标识，换号请另建联系人')
- let picked=[...document.querySelectorAll('#care input:checked')].map(e=>+e.value)
+ let picked=[...document.querySelectorAll('#care .association:checked')].map(e=>+e.value)
  if(picked.includes(elder?.id))return err('不能将本人设为自己的联系人')
  if(!old&&!picked.length)return err('请勾选关联老人')
  if(!name&&!c&&!elder)return err('请填写昵称')
+ const grants=new Map([...document.querySelectorAll('#care .grants')].map(g=>[+g.dataset.person,Object.fromEntries([...g.querySelectorAll('[data-key]')].map(el=>[el.dataset.key,el.checked]))]))
  const apply=()=>{
  if(!c){c={id:Date.now(),phone,name:name||elder.name,status:'审核中',creator:p.id};D.contacts.push(c)}
  if(old||!c.style){c.name=name||c.name;c.style=style;c.word=word}
- people.forEach(x=>{if(picked.includes(x.id)){if(!x.contacts.includes(c.id))x.contacts.push(c.id)}else if(old)x.contacts=x.contacts.filter(a=>a!==c.id)})
+ people.forEach(x=>{
+ if(picked.includes(x.id)){
+ if(!x.contacts.includes(c.id))x.contacts.push(c.id)
+ if(admin()&&grants.has(x.id)){x.grants??={};x.grants[c.id]=grants.get(x.id)}
+ }else if(old){x.contacts=x.contacts.filter(a=>a!==c.id);if(x.grants)delete x.grants[c.id]}
+ })
  save();contacts(c.status!=='已通过')
  }
  if(old&&!picked.length&&!linked(old).some(x=>!people.includes(x)))return confirmIt('解除最后一条关联','移除后该联系人不再关联任何老人，不参与任何呼叫。资料仍会保留，可重新关联。',apply,()=>editContact(old))
  apply()
  })+(old?.status==='审核中'?btn('模拟审核通过',()=>{old.status='已通过';save();contacts()},'wide'):''),contacts)
+ wireGrants(old)
  if(old)q('#phone').readOnly=true
 }
 const metrics=[['血氧','%'],['血压','mmHg'],['心率','次/分'],['步数','步'],['活动热量','千卡'],['距离','公里']]
@@ -214,16 +223,18 @@ function instrument(p,s){
 const online=(p,s)=>instrument(p,s).robot===p.dev&&!!p.dev
 const measures=s=>kinds[s.split(' ')[0]]||[]
 function hardware(){
+ if(!allowed('hardware'))return denied()
  const p=person();if(!p)return users()
  show('设备管理',()=>scope()+(p.hw.map(s=>{
  const ok=online(p,s),h=instrument(p,s)
- return box(flex(avatar(({'智能手表':'表','血压计':'压','血氧仪':'氧','体温计':'温','血糖仪':'糖'})[s.split(' ')[0]]||'设')+info(s,ok?'已连接 · '+current().name:'已绑定 · 待连接')+btn('详情',()=>health(p,s,hardware)))+
+ return box(flex(avatar(({'智能手表':'表','血压计':'压','血氧仪':'氧','体温计':'温','血糖仪':'糖'})[s.split(' ')[0]]||'设')+info(s,ok?'已连接 · '+current().name:'已绑定 · 待连接')+(allowed('health')?btn('详情',()=>health(p,s,hardware)):''))+
  (!ok?line(pad?wide('连接设备',()=>connect(s)):hint('请在 '+short(current())+' 上登录 '+short(p)+'，进入设备管理完成连接。')):'')+
- (write()?line(flex(info(h.rows.length+' 条记录')+btn('解绑',()=>confirmIt('解绑设备','将断开 '+esc(s)+'，历史数据保留在 '+short(p)+' 名下。',()=>{h.robot=null;p.hw=p.hw.filter(v=>v!==s);save();hardware()},hardware),'danger'))):''))
- }).join('')||box(info('尚未添加智能硬件',write()?'添加后可在这里查看连接状态和测量记录。':'请联系设备管理员添加。')))+
- (write()?wide('＋ 添加智能硬件',addHardware):'')+btn('健康监测',()=>health(),'wide')+(!pad?btn('查看机器人列表',devices,'wide'):''))
+ (allowed('hardware')?line(flex(info(h.rows.length+' 条记录')+btn('解绑',()=>confirmIt('解绑设备','将断开 '+esc(s)+'，历史数据保留在 '+short(p)+' 名下。',()=>{h.robot=null;p.hw=p.hw.filter(v=>v!==s);save();hardware()},hardware),'danger'))):''))
+ }).join('')||box(info('尚未添加智能硬件',allowed('hardware')?'添加后可在这里查看连接状态和测量记录。':'请联系设备管理员添加。')))+
+ (allowed('hardware')?wide('＋ 添加智能硬件',addHardware):'')+(allowed('health')?btn('健康监测',()=>health(),'wide'):'')+(!pad&&allowed('devices')?btn('查看机器人列表',devices,'wide'):''))
 }
 function addHardware(){
+ if(!allowed('hardware'))return denied()
  if(pad)return hardwareForm()
  const a=art('57',hardware)
  a.arrow()
@@ -247,6 +258,7 @@ function connect(s){
 }
 let selectedDevice
 function health(p=person(),selected,prev=repaint){
+ if(!allowed('health',p))return denied()
  if(!p||p!==person())return users()
  const all=[...p.hw,...Object.keys(p.instruments||{}).filter(s=>!p.hw.includes(s)&&p.instruments[s].rows.length)]
  const s=all.includes(selected)?selected:all[0]
@@ -270,7 +282,7 @@ function health(p=person(),selected,prev=repaint){
  show(metrics[k][0]+'记录',()=>scope()+box(info(s,'按时间从新到旧')+rows.filter(r=>r.values[k]!=null).map(r=>line(flex(info(r.time)+esc(r.values[k])+' '+metrics[k][1]))).join('')),()=>health(p,s,prev))
  }
  show('健康监测',()=>scope()+'<div style="display:flex;gap:1.5cqw;flex-wrap:wrap;margin-top:3cqw">'+all.map(v=>btn(v,()=>health(p,v,prev),s===v?'primary':'')).join('')+'</div>'+
- box(flex(info(!bound?'已解绑 · 历史记录':ok?'已连接 · '+current().name:'已绑定 · 待连接',last?'最近测量 '+last.time:'暂未收到数据')+btn('设备管理',hardware))+
+ box(flex(info(!bound?'已解绑 · 历史记录':ok?'已连接 · '+current().name:'已绑定 · 待连接',last?'最近测量 '+last.time:'暂未收到数据')+ (allowed('hardware')?btn('设备管理',hardware):''))+
  (!bound?'':!ok?line('请在 '+short(current())+' 的设备管理中连接 '+esc(s)+'。'):write()?wide('模拟同步一条数据',sample):''))+
  (!last?box(info('等待首次测量',ok?'设备已就绪。完成一次测量后，这里会显示结果。':'连接后即可同步测量结果。')):
  hint(rows.length===1?'已有 1 次测量，先看看本次结果。':rows.length===2?'再测 1 次即可查看变化趋势。':'已同步 '+rows.length+' 次测量')+
@@ -373,6 +385,7 @@ function quietHours(b){
  }
 }
 function reminders(){
+ if(!allowed('reminders'))return denied()
  const p=person();if(!p)return users()
  p.tasks??=p.id===1?[{name:'早餐',time:'08:00',on:true}]:[]
  const tasks=p.tasks
@@ -383,19 +396,23 @@ function reminders(){
  }
 }
 function alarms(){
+ if(!allowed('alarms'))return denied()
  let p=person();if(!p)return users()
  show('告警记录',()=>scope()+(p.alert?box(flex(info(p.alert,p.name+' · '+current().name)+btn('查看详情',()=>{show('告警详情',()=>scope()+box(info(p.alert,p.name+' · '+current().name))+wide('健康监测',()=>health(p))+btn('联系家人',calls,'wide'),alarms)}))):box('暂无告警'))+btn('呼救通话',()=>records(true),'wide'))
 }
 function records(sos=false){
+ if(!allowed(sos?'sos':'call'))return denied()
  let p=person();if(!p)return users()
  show('呼叫记录',()=>scope()+flex(btn('日常通话',()=>records(),sos?'':'primary')+btn('呼救通话',()=>records(true),sos?'primary':''))+
  (p.logs.filter(x=>!!x.sos===sos).map(x=>box(info(x.text,x.time+' · '+(x.device||current().name)+' · '+p.name))).join('')||box('暂无通话'))+wide('发起通话',calls)+btn('模拟紧急呼叫',emergency,'wide'))
 }
 function calls(){
+ if(!allowed('call'))return denied()
  const p=person();if(!p)return users()
- show('通话聊天',()=>scope()+title('选择联系人')+(eligible(p).map(c=>box(flex(avatar(c.name)+info(c.name,c.phone)+btn('呼叫',()=>dial(c))))).join('')||box('暂无已通过的联系人'))+btn('呼叫记录',()=>records(),'wide')+btn('模拟紧急呼叫',emergency,'wide')+(pad?btn('管理本人联系人',contacts,'wide'):''))
+ show('通话聊天',()=>scope()+title('选择联系人')+((allowed('contacts')?eligible(p):[{name:p.name,phone:'当前被看护人'}]).map(c=>box(flex(avatar(c.name)+info(c.name,c.phone)+btn('呼叫',()=>dial(c))))).join('')||box('暂无已通过的联系人'))+btn('呼叫记录',()=>records(),'wide')+btn('模拟紧急呼叫',emergency,'wide')+(pad?btn('管理本人联系人',contacts,'wide'):''))
 }
 function dial(c){
+ if(!allowed('call'))return denied()
  let target=D.people.find(v=>v.phone===c.phone&&v.dev&&v.dev!==person().dev)
  show('选择通话方式',()=>box(info(c.name,c.phone))+['语音','视频'].map(t=>wide(t+'通话',()=>startCall(c,t))).join('')+(pad&&target?['语音','视频'].map(t=>btn('设备对设备 · '+t+' · '+owner(target).name,()=>startCall(c,'设备'+t),'wide')).join(''):''),calls)
 }
@@ -407,19 +424,20 @@ function room(){
  const x=call
  function end(){log(x.p,x.type+'通话 · '+x.names.join('、')+' · '+Math.floor((Date.now()-x.start)/1000)+' 秒');call=null;records()}
  show('模拟'+x.type+'通话',()=>box(info(x.p.name+' 发起',x.names.length+' / 9 方 · 含设备')+x.names.map((name,i)=>line(flex(avatar(name)+info(name)+(i?btn('离开',()=>{x.names.splice(i,1);if(x.names.length===1)end();else room()}):'')))).join(''))+
- (x.invite?box(info(x.invite,'模拟受邀方响应')+flex(btn('加入',()=>{if(x.names.length>=9)return err('最多 9 方');x.names.push(x.invite);x.invite=null;room()},'primary')+btn('拒绝',()=>{x.invite=null;room()}))):wide('邀请成员',()=>{
+ (!allowed('group')?'':x.invite?box(info(x.invite,'模拟受邀方响应')+flex(btn('加入',()=>{if(x.names.length>=9)return err('最多 9 方');x.names.push(x.invite);x.invite=null;room()},'primary')+btn('拒绝',()=>{x.invite=null;room()}))):wide('邀请成员',()=>{
  if(x.names.length>=9)return err('通话人数已达上限，含设备最多 9 方')
  show('邀请成员',()=>[...new Set([...eligible(x.p).map(c=>c.name),...Array.from({length:8},(_,i)=>'演示成员 '+(i+1))])].filter(n=>!x.names.includes(n)).map(n=>btn(n,()=>{x.invite=n;room()},'wide')).join(''),room)
  }))+btn('挂断',end,'danger wide'),end)
 }
 function emergency(){
- let candidates=pad?[person()].filter(Boolean):D.people.filter(p=>p.dev)
+ if(!allowed('notify'))return denied()
+ let candidates=pad?[person()].filter(Boolean):D.people.filter(p=>p.dev&&allowed('notify',p))
  if(!candidates.length)return users()
  show('模拟紧急呼叫',()=>box('仅演示呼叫流程，不拨打真实电话。'+hint('来电按触发设备和老人识别，不受 App 当前查看对象影响。'))+
  box('<label>触发设备与使用人<select id="who">'+candidates.map(p=>'<option '+(p===person()?'selected ':'')+'value="'+p.id+'">'+short(owner(p))+' · '+short(p)+'</option>').join('')+'</select></label><label>触发方式<select id="method"><option>SOS 按键</option><option>语音求助</option><option>跌倒检测</option></select></label><label><input id="fail" type="checkbox">模拟识别失败</label>')+
  wide('发起模拟呼救',()=>{
  let p=D.people.find(x=>x.id===+value('who')),d=owner(p),fail=q('#fail').checked,method=value('method')
- if(fail)p=members(d).find(x=>x.id===d.def)||members(d)[0]
+ if(fail)p=members(d).find(x=>x.id===d.def&&allowed('notify',x))||p
  D.signal={fromPad:pad,pid:p.id,method,fail,idx:0,ids:eligible(p).map(c=>c.id),until:Date.now()+10000}
  save();ring()
  }),calls)
@@ -461,9 +479,9 @@ function mount(n,b){
  const strip=document.createElement('div')
  strip.style.cssText='position:absolute;pointer-events:none;left:0;top:3%;width:85%;height:11%;background:linear-gradient(100deg,#f6faf6,#e8eff7 65%,transparent);mask-image:linear-gradient(transparent,#000 22%,#000 80%,transparent)'
  host.append(strip)
- chip(b,6,15,57,23,label+' ⌄',users)
- chip(b,67,15,62,23,(contact(D.persona[p?.id])?.name||'小林原声')+' ⌄',persona)
- let sos=chip(b,133,15,31,23,'SOS',emergency);sos.style.color='#dc3444'
+
+ chip(b,6,15,66,23,(contact(D.persona[p?.id])?.name||'小林原声')+' ⌄',persona)
+ let sos=chip(b,78,15,37,23,'SOS',emergency);sos.style.color='#dc3444'
  link('呼叫记录',()=>records());link('记录查询',()=>{if(!p)return users();go(138)})
  if(n===273){link('舌诊',()=>tongue());link('互联网医院',()=>show('互联网医院',()=>box('互联网医院服务入口 · 演示环境')+wide('舌诊',()=>tongue())))}
  }
@@ -473,23 +491,21 @@ function mount(n,b){
  const id=D.devs.find(d=>d.id===D.setup?.id)?.id||nextRobot()
  pair.className='pair'
  pair.innerHTML='<span>'+qr('app')+'App 下载码</span><span>'+qr('robot',id)+'设备绑定码</span>'
- chip(b,111,60,78,23,'设备管理',hardware)}
- if(n===138){link('更多记录',()=>show('本人记录',()=>wide('紧急呼救记录',()=>records(true))+btn('日常通话',()=>records(),'wide')+btn('健康监测',()=>health(),'wide')));chip(b,66,35,68,14,label+' · 聊天示例',users)}
+ chip(b,111,60,78,23,'设备管理',hardware);chip(b,67,60,41,23,'用户登录',loginHere)}
+ if(n===138){link('更多记录',()=>show('本人记录',()=>wide('紧急呼救记录',()=>records(true))+btn('日常通话',()=>records(),'wide')+btn('健康监测',()=>health(),'wide')))}
  if(n===89)link('确定保存',()=>{if(p){p.oxygen=94;save()}stack.pop();back();say(label+' · 模拟保存成功')})
  return
  }
  if(n===10||n===11){
- chip(b,5,25,66,18,(d?.name||'绑定设备')+' ⌄',devices)
- chip(b,5,47,58,17,label+' ⌄',users)
- link('告警记录',alarms);link('紧急联系人',contacts);link('健康监测',()=>health());link('设备管理',hardware);link('用户管理',users);link('呼叫记录',calls);link('智能提醒',reminders,!admin());host.querySelectorAll('button[title=设备管理]').forEach(el=>el.onclick=hardware)
+ link('告警记录',alarms);link('紧急联系人',contacts);link('健康监测',()=>health());link('设备管理',hardware);link('用户管理',users);link('呼叫记录',calls);link('智能提醒',reminders);host.querySelectorAll('button[title=设备管理]').forEach(el=>el.onclick=hardware)
  let r=host.querySelectorAll('button[title="呼叫记录"]');if(r.length>1)r[0].onclick=()=>records()
  link('实时监控',()=>p?go(12):users())
  chip(b,129,279,61,18,'模拟来电',emergency)
  }
  if(n===83){
  chip(b,115,83,73,20,'切换设备',devices)
- chip(b,9,85,96,15,(d?.name||'未绑定')+' · '+(admin()?'管理员':'非管理员'),devices)
- link('设备管理',devices);link('主动关怀',()=>p?go(90):users(),!admin())
+ showRobot(b,d,9,82,104,21)
+ link('设备管理',devices);link('主动关怀',()=>p?go(90):users())
  }
  if(n===60)chip(b,124,24,72,19,label+' ⌄',users)
  if([90,91,92].includes(n)){
@@ -500,6 +516,7 @@ function mount(n,b){
  if(p&&p.id!==1){const im=host.querySelector('#cam img');if(im)im.style.transform='scale(1.45) translateX('+(p.id%2?3:-3)+'%)'}}
  if(n>=41&&n<=54){chip(b,119,22,74,22,label+' ⌄',users);link('智能手表',hardware)}
  if(n===77){link('系统消息',()=>show('系统消息',()=>scope()+box(info('设备状态',p?.hw.length?'已绑定 '+p.hw.length+' 台智能硬件':'暂无智能硬件'))+wide('设备管理',hardware)));link('紧急消息',alarms);link('消息记录',()=>records());chip(b,118,17,77,22,label+' ⌄',users)}
+ enforceView(n,host)
 }
 let shot=0
 function tongue(){
@@ -544,7 +561,7 @@ function sync(){
  if(setupPage&&pad&&!next.signal){D=next;if(setupPage==='qr')return hash==='#login'?startSetup():codes(!!D.setup?.completed);if(JSON.stringify(old.setup)!==JSON.stringify(next.setup)||JSON.stringify(old.people)!==JSON.stringify(next.people))startSetup();return}
  if(pad&&!next.signal?.fromPad&&!old.signal?.fromPad&&page>=208&&page<=226){D=next;return}
  if(JSON.stringify(old.signal)!==JSON.stringify(next.signal)&&next.signal&&(!pad||next.people.find(p=>p.id===next.signal.pid)?.dev===next.pad)){
- D=next;call=null;ring();return
+ D=next;if(!pad&&!allowed('notify',D.people.find(p=>p.id===next.signal.pid)))return;call=null;ring();return
  }
  if(!old.signal&&!next.signal&&['people','contacts','devs',...(pad?['login','pad','persona']:['app','view'])].every(k=>JSON.stringify(old[k])===JSON.stringify(next[k]))){
  for(const k of pad?['app','view']:['login','pad','persona'])D[k]=next[k]
