@@ -21,6 +21,7 @@
 .registry dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .registry .files{display:grid;justify-items:start;gap:6px;margin:8px 0}
 .registry td:last-child .btn-text+ .btn-text{margin-left:12px}
+.registry table.el .registry-wrap{white-space:normal;min-width:140px;max-width:300px;overflow-wrap:anywhere}
 </style>
 <script>
 (async function(){
@@ -39,16 +40,17 @@
  const q=s=>root.querySelector(s);
  const message=q('#registryStatus'),dialog=q('dialog'),form=q('form');
  const fields=release?[
- ['time','发版时间','datetime-local'],['type','产品','select',['小林','魔力盒']],['version','版本号'],
- ['remind','提醒用户更新','select',['否','是']],['force','强制更新','select',['否','是']],
- ['users','影响用户范围'],['devices','影响设备范围'],['recorder','记录人员']
+ ['version','版本号'],['type','产品','select',['小林','魔力盒']],['time','发布日期','date'],
+ ['environment','环境','select',['正式','测试','预发布']],['updateType','更新类型','select',['新功能','功能优化','问题修复','其他']],
+ ['force','强制更新','select',['否','是']],['notes','更新内容','textarea'],['scope','影响范围'],
+ ['developer','开发负责人'],['productOwner','产品负责人'],['manualUpdated','操作手册已更新','select',['否','是']],
+ ['manual','操作手册'],['rollback','回滚方案','textarea'],['remarks','备注','textarea']
  ]:[
  ['time','出厂时间','datetime-local'],['type','设备类型','select',['小林','魔力盒']],
  ['purpose','出厂目的','select',['赠送','参展','销售','其他']],['inspector','核验人员'],
  ['quality','本批次质量达标率（%）','number'],['returns','退回数量','number'],['replacements','更换数量','number'],['description','出厂说明','textarea']
  ];
- const modules=['后端','APP','小程序','嵌入式','其他'];
- const columns=release?['发版时间','产品','版本号','更新提醒','强更','记录人员','操作']:['出厂时间','设备类型','出厂目的','设备数量','达标率','退回 / 更换','核验人员','操作'];
+ const columns=release?[...fields.map(([,label])=>label),'操作']:['出厂时间','设备类型','出厂目的','设备数量','达标率','退回 / 更换','核验人员','操作'];
  const deviceFields=['序列号','IP 地址','MAC 地址','固件版本'];
  const node=(tag,txt)=>{const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;return e};
  function button(txt,action){const e=node('button',txt);e.type='button';e.className='btn';e.onclick=action;return e}
@@ -60,7 +62,7 @@
  open.onupgradeneeded=()=>open.result.createObjectStore('records',{keyPath:'id'});
  db=await request(open);
  records=(await request(db.transaction('records').objectStore('records').getAll())).filter(x=>x.mode===mode);
- const examples=[
+ const examples=[{"id":"demo-release-20270127","mode":"releases","version":"v1.x.x","type":"魔力盒","time":"2027-01-27","environment":"正式","updateType":"新功能","force":"是","notes":"示例：多客户管理、订阅（10分钟试用）、积分商城打卡","scope":"APP/后台/服务端","developer":"庄宇豪","productOwner":"付程隆","manualUpdated":"是","manual":"《魔力盒操作手册_V1.2》","rollback":"回退至上一版本镜像","remarks":""},
   {
     "id": "demo-release-01",
     "mode": "releases",
@@ -154,7 +156,7 @@
 ];
  for(const example of examples.filter(record=>record.mode===mode)){
   if(records.some(record=>record.id===example.id))continue;
-  if(example.mode==='releases'){
+  if(example.mode==='releases'&&example.manual===undefined){
    const contents='版本 '+example.version+' 操作说明（示例）\n请在测试设备上检查更新，并核对更新后的功能。';
    example.files=[new File([contents],'更新操作说明（示例）.txt',{type:'text/plain;charset=utf-8'})];
   }
@@ -168,14 +170,20 @@
  tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);
  })
  }
+ function releaseValue(record,key){
+  if(key==='time')return record.time.slice(0,10);
+  const legacy={notes:Object.entries(record.modules||{}).map(([name,v])=>name+'：'+v.notes).join('；'),scope:[record.users,record.devices].filter(Boolean).join(' / '),developer:Object.values(record.modules||{}).map(v=>v.staff).filter(Boolean).join('、'),manual:(record.files||[]).map(f=>f.name).join('、')};
+  return record[key]??legacy[key]??'';
+ }
  function render(){
  const term=q('#registrySearch').value.trim().toLowerCase(),type=q('#registryType').value;
  const rows=records.filter(x=>(!type||type===x.type)&&JSON.stringify(x).toLowerCase().includes(term)).sort((a,b)=>b.time.localeCompare(a.time));
  const tbody=q('tbody');tbody.replaceChildren();
  for(const x of rows){
  const row=node('tr');
- const cells=release?[x.time,x.type,x.version,x.remind,x.force,x.recorder]:[x.time,x.type,x.purpose,x.devices.length,x.quality+'%',x.returns+' / '+x.replacements,x.inspector];
+ const cells=release?fields.map(([key])=>releaseValue(x,key)||'—'):[x.time,x.type,x.purpose,x.devices.length,x.quality+'%',x.returns+' / '+x.replacements,x.inspector];
  cells.forEach(v=>row.append(node('td',String(v).replace('T',v===x.time?' ':'T'))));
+ if(release)for(const i of [6,7,11,12,13])row.children[i].classList.add('registry-wrap');
  if(x.id.startsWith('demo-')){const tag=node('span','示例');tag.className='tag tag-offline';row.children[1].append(' ',tag)}
  const actions=node('td');for(const action of [button('详情',()=>details(x)),button('编辑',()=>edit(x))]){action.className='btn-text';actions.append(action)}row.append(actions);tbody.append(row)
  }
@@ -197,18 +205,13 @@
  const group=fieldsGroup();
  for(const [key,label,type,options] of fields){
  const defaultValue=type==='number'?(key==='quality'?'100':'0'):options?.[0]??'';
- const input=control(group,key,label,type,options,record[key]??defaultValue);
+ const input=control(group,key,label,type,options,(release&&record.id?(releaseValue(record,key)||defaultValue):record[key]??defaultValue));
+ if(release&&['remarks','manual','developer','productOwner','rollback'].includes(key))input.required=false;
  if(type==='number'){input.min=0;input.step=key==='quality'?'.01':'1';if(key==='quality')input.max=100}
  }
  let files=[...(record.files||[])],list;
  if(release){
- const section=node('fieldset');section.append(node('legend','各端更新内容与发版人员'));body.append(section);
- for(const label of modules){
- const part=node('div');part.className='fields';section.append(part);
- control(part,'notes-'+label,label+'更新内容','textarea',[],record.modules?.[label]?.notes).required=false;
- control(part,'staff-'+label,label+'发版人员','text',[],record.modules?.[label]?.staff).required=false;
- }
- const picker=control(group,'attachments','更新文件（可选）','file');picker.multiple=true;picker.required=false;
+ const picker=control(group,'attachments','上传操作手册（可选）','file');picker.multiple=true;picker.required=false;
  const retained=node('div');retained.className='span files';group.append(retained);
  function showFiles(){retained.replaceChildren(...files.map((f,i)=>button('移除 '+f.name,()=>{files.splice(i,1);showFiles()})))}
  showFiles();
@@ -231,12 +234,10 @@
  e.preventDefault();
  const data=new FormData(form),entry={id:record.id||Date.now()+'-'+Math.random(),mode};
  for(const [key] of fields)entry[key]=String(data.get(key)).trim();
- if(Object.keys(entry).some(key=>entry[key]==='')){feedback.textContent='请填写必填字段。';return}
+ if(Object.keys(entry).some(key=>entry[key]===''&&(!release||!['remarks','manual','developer','productOwner','rollback'].includes(key)))){feedback.textContent='请填写必填字段。';return}
  if(release){
- entry.modules=Object.fromEntries(modules.map(k=>[k,{notes:data.get('notes-'+k).trim(),staff:data.get('staff-'+k).trim()}]));
- const parts=Object.values(entry.modules).filter(v=>v.notes||v.staff);
- if(!parts.length||parts.some(v=>!v.notes||!v.staff)){feedback.textContent='请至少完整填写一个端的更新内容和发版人员。';return}
  entry.files=[...files,...form.elements.attachments.files];
+ if(!entry.manual&&entry.files.length)entry.manual=entry.files.map(f=>f.name).join('、');
  }else{
  entry.devices=[...list.children].map(row=>[...row.querySelectorAll('input')].map(i=>i.value.trim()));
  const serials=entry.devices.map(row=>row[0].toUpperCase());
@@ -254,14 +255,13 @@
  reset(title+'详情');
  const dl=node('dl');body.append(dl);
  function item(k,v){dl.append(node('dt',k),node('dd',v))}
- fields.forEach(([k,label])=>item(label,k==='time'?x[k].replace('T',' '):x[k]));
+ fields.forEach(([k,label])=>item(label,release?releaseValue(x,k)||'—':k==='time'?x[k].replace('T',' '):x[k]));
  if(release){
- for(const [k,v] of Object.entries(x.modules))if(v.notes){item(k+'更新内容',v.notes);item(k+'发版人员',v.staff)}
  const area=node('div');area.className='files';area.append(node('strong','更新文件'));
- for(const file of x.files)area.append(button('下载 '+file.name,()=>{
+ for(const file of x.files||[])area.append(button('下载 '+file.name,()=>{
  const url=URL.createObjectURL(file),a=node('a');a.href=url;a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)
  }));
- if(!x.files.length)area.append(node('span','暂无附件'));body.append(area)
+ if(!x.files?.length)area.append(node('span','暂无附件'));body.append(area)
  }else{
  item('设备数量',String(x.devices.length));
  const table=node('table');table.className='el';const header=node('tr');deviceFields.forEach(k=>header.append(node('th',k)));table.append(header);
