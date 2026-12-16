@@ -126,6 +126,7 @@ function monitor(p,selected,prev=repaint,k=0,day=0,expanded=false){
  const sourceSample=isDesignSample(p,s,rows)&&day===0
  const board=expanded&&sourceSample?({0:42,3:51})[k]:[41,44,45,50,53,54][k]
  const a=art(board||41,expanded?()=>refresh():prev)
+ healthArtwork(a.layer,board||41)
  a.layer.classList.add('monitorPage')
  a.arrow()
  const weekdays=['日','一','二','三','四','五','六']

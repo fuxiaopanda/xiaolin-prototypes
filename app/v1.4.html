@@ -16,10 +16,25 @@ const pics=ASSETS,stack=[],state={}
 let page,timer,start
 function say(s){let m=document.querySelector('#msg');m.textContent=s;clearTimeout(timer);timer=setTimeout(()=>m.textContent='',1900)}
 function back(){if(Care.back())return;go(stack.pop()||10,1)}
+// Source artboards include a mood card below the last health record.
+function healthArtwork(host,id,img){
+ const end={41:63.2,42:79.2,44:67.7,45:63.2,50:65.2,51:92.4,53:57.3,54:52.3}[id]
+ if(!end)return
+ host.style.background='#f5f6f8'
+ if(!img){
+  img=document.createElement('img')
+  img.alt='';img.src=pics[id];host.prepend(img)
+ }
+ img.style.clipPath='inset(0 0 '+(100-end)+'% 0)'
+ const bar=document.createElement('div')
+ bar.style.cssText='position:absolute;bottom:1%;left:32%;width:36%;height:.6%;border-radius:99px;background:black;pointer-events:none'
+ host.append(bar)
+}
 function go(n,mode=0){
 Care.close()
 if(mode===2)stack.length=0;else if(!mode&&page&&page!==n)stack.push(page)
 page=n;app.innerHTML='<img alt="智慧林 App 界面" src="'+pics[n]+'"><div id="msg"></div>'
+healthArtwork(app,n,app.firstElementChild)
 function b(l,t,w,h,label,k,r=0){
 let el=document.createElement('button');el.title=label;el.setAttribute('aria-label',label);el.style.cssText='left:'+l/2+'%;top:'+t/4.32+'%;width:'+w/2+'%;height:'+h/4.32+'%'
 el.onclick=()=>typeof k==='function'?k():go(k,r);app.append(el);return el}
