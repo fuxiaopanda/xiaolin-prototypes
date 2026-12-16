@@ -160,3 +160,15 @@ main .privacyCover{position:absolute;top:69%;left:4%;width:92%;height:19%;displa
 #care .grants input:after{content:"";display:block;width:5.2cqw;height:5.2cqw;border-radius:50%;background:white}
 #care .grants input:checked{background:#1a75fa}
 #care .grants input:checked:after{margin-left:4.8cqw}
+.artboard .threshold-track{border-radius:100px;pointer-events:none}
+.artboard .threshold-value{justify-content:center;background:#e6eefb;font-size:3cqw;padding:0;pointer-events:none}
+.artboard .threshold-value[hidden]{display:none}
+.artboard input.threshold-slider{appearance:none;background:transparent;padding:0;pointer-events:none}
+.artboard input.threshold-slider::-webkit-slider-runnable-track{background:transparent}
+.artboard input.threshold-slider::-webkit-slider-thumb{appearance:none;width:6.8cqw;height:6.8cqw;border-radius:50%;background:transparent;pointer-events:auto;cursor:grab}
+.artboard input.threshold-slider.threshold-visible::-webkit-slider-thumb{background:white;box-shadow:0 1px 3px #13345f40}
+.artboard input.threshold-slider:focus-visible::-webkit-slider-thumb{outline:2px solid #2476ef}
+main .artboard button.threshold-save{border-radius:3.2cqw}
+main .artboard button.threshold-save:disabled{opacity:1;background:#e9eef8;color:#536b88;cursor:default}
+.artboard .threshold-change{background:#eef5fb;justify-content:flex-end}
+.artboard .threshold-summary{justify-content:center;font-size:3.3cqw}

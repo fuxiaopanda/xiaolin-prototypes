@@ -137,7 +137,7 @@ function profile(p,draft={}){
  const data=()=>({nick:nick.value,name:name.value,phone:phone.value,sex:pick.value,face:draft.face||p.face})
  a.hit('修改照片',...(pad?[28,20,44,24]:[20,13,60,27]),()=>{const copy=data();addFace(copy.nick||copy.name,()=>profile(p,{...copy,face:true}),()=>profile(p,copy),true)})
  if(draft.face||p.face)a.text('面容已录入',...(pad?[34,39,32,5]:[32,29,36,5]),'verified').style.pointerEvents='none'
- a.hit('体征阈值',...(pad?[49,10,31,8]:[50,5,30,8]),()=>{if(pad){close();go(86)}else limits(p)})
+ a.hit('体征阈值',...(pad?[49,10,31,8]:[50,5,30,8]),()=>{if(pad){close();go(86)}else limits(p,data())})
  a.hit('健康监测',30,pad?79:75,40,5.5,()=>health(p),'健康监测').className='soft'
  const saveButton=a.hit('保存',4,pad?85:84,92,9,()=>{Object.assign(p,{face:draft.face||p.face,sex:pick.value,name:name.value.trim(),nickname:nick.value.trim(),phone:phone.value});save();pad?repaint():users()})
  const submit=saveButton.onclick
@@ -146,10 +146,98 @@ function profile(p,draft={}){
  submit()
  }
 }
-function limits(p){
- show('体征阈值',()=>box(info(p.name,'个人配置')+['收缩压','舒张压','心率','血氧'].map((s,i)=>input('l'+i,s+' · 正常范围',p.limits[i]||['90-135','60-85','60-100','95-100'][i])).join(''))+wide('保存',()=>{
- let v=[0,1,2,3].map(i=>value('l'+i));if(v.some(s=>!/^\d+-\d+$/.test(s)||+s.split('-')[0]>=+s.split('-')[1]))return err('请输入有效区间，如 60-100')
- confirmIt('保存体征阈值',esc(p.name)+' · '+v.join(' / '),()=>{p.limits=v;save();profile(p)},()=>limits(p))}),()=>profile(p))
+function limits(p,profileDraft){
+ const labels=['血压','心率','血氧']
+ const fields=[
+  ['收缩压低危',0,80,180,30.4,90,135],['舒张压低危',1,50,110,43.8,60,85],
+  ['收缩压高危',4,80,180,64,80,180,'upper'],['舒张压高危',5,50,110,77.4,50,110,'locked'],
+  ['心率低危',2,50,150,34.6,60,100],['心率高危',6,50,150,59.2,50,150,'upper'],
+  ['血氧低危',3,93,100,34.6,95,100,'lower'],['血氧高危',7,93,100,57.8,94,100,'lower']
+ ]
+ const original=fields.reduce((values,[,id,min,max,,low,high])=>{
+  const saved=String(p.limits?.[id]??'').split('-').map(Number)
+  values[id]=saved.length===2&&saved[0]>=min&&saved[1]<=max&&saved[0]<saved[1]?saved:[id===7?93:low,high]
+  return values
+ },[])
+ const draft=original.map(pair=>[...pair])
+ const back=()=>profile(p,profileDraft)
+ const groups=[[0,1,2,3],[4,5],[6,7]]
+ function open(tab){
+  const a=art(['ref70','ref72','ref73'][tab],back)
+  a.arrow()
+  a.hit('用户信息',23,4,24,6,back)
+  labels.forEach((label,i)=>{
+   const button=a.hit(label,4+i*31,tab===0?11:12.8,29,5,()=>open(i))
+   button.setAttribute('aria-pressed',String(i===tab))
+  })
+  const changed=()=>groups[tab].some(row=>{const id=fields[row][1];return String(draft[id])!==String(original[id])})
+  const saveButton=a.hit('保存'+labels[tab]+'阈值',4,tab===0?91.5:90.5,92,6,()=>{
+   const rows=groups[tab].map(row=>fields[row]).filter(([,id])=>String(draft[id])!==String(original[id]))
+   const cancel=()=>open(tab)
+   const commit=()=>{
+    p.limits={...p.limits}
+    for(const [,id] of rows){p.limits[id]=draft[id].join('-');original[id]=[...draft[id]]}
+    save();open(tab)
+   }
+   if(tab===2&&rows.length===1&&rows[0][1]===7){
+    const dialog=art('ref74',cancel)
+    dialog.text(original[7][0]+'% → '+draft[7][0]+'%',59,44.8,31,4.4,'threshold-change')
+    dialog.text('高危下限将设为 '+draft[7][0]+'%',10,51.4,80,3.6,'threshold-summary')
+    dialog.hit('继续调整',11,56,37,5.5,cancel)
+    dialog.hit('确定保存',52,56,37,5.5,commit)
+    return
+   }
+   confirmIt('确认保存'+labels[tab]+'阈值',rows.map(([name,id])=>esc(name)+'　'+original[id].join('–')+' → '+draft[id].join('–')).join('<br>'),()=>{close();commit()},()=>{close();cancel()})
+  },'保存')
+  saveButton.classList.add('threshold-save')
+  const updateSave=()=>{saveButton.disabled=!changed()}
+  updateSave()
+  for(const row of groups[tab]){
+   const [name,id,min,max,y,artLow,artHigh,mode]=fields[row]
+   if(mode==='locked')continue
+   const pair=draft[id]
+   const highRisk=id>=4
+   const track=a.place('div',9.6,y-1.4,80.8,2.8)
+   track.className='threshold-track'
+   const percent=n=>100*(n-min)/(max-min)
+   const controls=(mode==='upper'?[1]:mode==='lower'?[0]:[0,1]).map(index=>{
+    const badge=a.text('',0,y-4,16,2.1,'threshold-value')
+    const slider=a.place('input',9.6,y-1.65,80.8,3.3)
+    slider.type='range';slider.min=min;slider.max=max
+    slider.className='threshold-slider'
+    slider.setAttribute('aria-label',name+(index?'上限':'下限'))
+    slider.oninput=()=>{
+     const floor=id===4?draft[0][1]+1:id===6?draft[2][1]+1:min
+     const ceiling=id===7 ? draft[3][0]-1 : id===0||id===2 ? max-1 : max
+     pair[index]=index ? Math.min(ceiling,Math.max(pair[0]+1,floor,+slider.value)) : Math.max(id===3?min+1:min,Math.min(pair[1]-1,ceiling,+slider.value))
+     if(id===0)draft[4][1]=Math.max(draft[4][1],pair[1]+1)
+     if(id===2)draft[6][1]=Math.max(draft[6][1],pair[1]+1)
+     if(id===3)draft[7][0]=Math.min(draft[7][0],pair[0]-1)
+     refresh()
+     updateSave()
+    }
+    return {index,badge,slider}
+   })
+   function refresh(){
+    const altered=pair[0]!==artLow||pair[1]!==artHigh
+    const [low,high]=pair.map(percent)
+    track.hidden=!altered
+    track.style.background=highRisk
+     ? (mode==='lower'?'linear-gradient(90deg,#ff4657 '+low+'%,#ff9e00 '+low+'% 28.6%,#e9eff6 28.6%)':'linear-gradient(90deg,#e9eff6 58%,#ff9e00 58% '+high+'%,#ff4657 '+high+'%)')
+     : 'linear-gradient(90deg,#ff9e00 '+low+'%,#35b950 '+low+'% '+high+'%,#ff9e00 '+high+'%)'
+    for(const {index,badge,slider} of controls){
+     const position=index?high:low
+     slider.value=pair[index]
+     slider.classList.toggle('threshold-visible',altered)
+     badge.hidden=!altered
+     badge.style.left=Math.max(4,Math.min(80,9.6+position*.808-8))+'%'
+     badge.textContent=(index?'上限 ':'下限 ')+pair[index]+(id===3||id===7?'%':'')
+    }
+   }
+   refresh()
+  }
+ }
+ open(0)
 }
 const eligible=p=>p.contacts.map(contact).filter(c=>c?.status==='已通过')
 const linked=c=>D.people.filter(p=>p.contacts.includes(c.id))
