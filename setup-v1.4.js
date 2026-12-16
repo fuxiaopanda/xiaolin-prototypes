@@ -53,14 +53,10 @@ function codes(fresh=false){
  parent.describe(0,'扫码绑定小林','先用手机扫描下载码，再在 App 中扫描设备码。可从下方任一步骤开始查看。')
  setupPage='qr'
 }
-function phoneStart(){
- wizard(1,'扫码下载 App',()=>box(qr('app')+info('智慧林 App','请先安装智慧林 App，再扫描机器人机身上的设备码。'))+wide('扫描下载码',install))
-}
-function install(){
- wizard(2,'安装智慧林 App',()=>box(info('智慧林 App','支持 Android 手机'))+wide('下载并安装',()=>wizard(2,'安装完成',()=>box(info('智慧林 App 已安装','使用设备管理员账号登录。'))+wide('打开 App',adminLogin),install)),phoneStart)
-}
+window.downloadCode=()=>qr('app')
+function phoneStart(){parent.scanGuide(window.downloadCode(),1)}
 function adminLogin(){
- const a=art('ref3',install)
+ const a=art('ref3',finishSetup)
  const input=a.field('管理员手机号','13900000001',26,34.3,60,5.5)
  parent.describe(3,'管理员登录')
  const otp=a.field('验证码','123456',10,42.4,54,5.5,6)
@@ -102,7 +98,7 @@ function handoff(){
  parent.describe(5,'被监护人已添加','点击第 6 步转到小林平板，为已绑定的机器人配网。')
 }
 function startSetup(){
- if(!pad)return phoneStart()
+ if(!pad)return adminLogin()
  const d=D.devs.find(d=>d.id===D.setup?.id),p=members(d).find(v=>v.id===D.setup?.pid)
  if(!d||!p)return codes()
  if(D.setup.online)return tabletLogin(D.setup)
@@ -166,8 +162,9 @@ window.visitStep=step=>{
  if(pad!==(dest==='tablet')){
   const u=new URL(demoUrl(dest));u.hash='step-'+step;parent.location.href=u.href;return
  }
+ if(step<=2)return parent.scanGuide(window.downloadCode(),step)
  close()
- if(step<=4)return [phoneStart,install,adminLogin,scanRobot][step-1]()
+ if(step<=4)return step===3?adminLogin():scanRobot()
  if(step===5){
   if(!admin())return show('添加被监护人',()=>box('请使用设备管理员账号绑定小林。')+wide('绑定小林',scanRobot),finishSetup)
   return enroll()
@@ -180,12 +177,13 @@ window.visitStep=step=>{
  faceStep(user,session)
 }
 window.addEventListener('load',()=>{
+ if(!pad&&/^#step-[12]$/.test(hash))adminLogin()
  if(/^#step-[1-8]$/.test(hash))return window.visitStep(Number(hash.at(-1)))
 if(pad&&hash==='#codes')return codes()
  if(!pad&&hash==='#resume'&&D.setup?.id===D.app&&admin())return enroll()
- if(!pad&&hash==='#download')return install()
- if(!pad&&requested)return D.demoInstalled?scanRobot():phoneStart()
+ if(!pad&&hash==='#download'){adminLogin();return window.visitStep(2)}
+ if(!pad&&requested)return D.demoInstalled?scanRobot():adminLogin()
  if(hash==='#login')return startSetup()
  if(pad)return codes(!!D.setup?.completed)
- phoneStart()
+ adminLogin()
 })

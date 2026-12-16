@@ -1,0 +1,73 @@
+<style>
+.scanScene{container-type:inline-size;background:linear-gradient(145deg,#e7f2ff,#f3f7ff);border-radius:16px;overflow:hidden;position:relative;aspect-ratio:1.54;color:#0a2149;font:500 14px "Noto Sans SC","Microsoft YaHei",sans-serif}
+.scanScene *{box-sizing:border-box}
+.scanTablet,.scanCamera{position:absolute;display:flex;align-items:center;justify-content:center;flex-direction:column;background:#fff;border:1.35cqw solid #182d49;box-shadow:0 2cqw 5cqw #28467126}
+.scanTablet{top:9%;left:9%;width:44%;height:82%;border-radius:4cqw;gap:2cqw;font-size:4.1cqw;font-weight:600}
+.scanTablet:before{content:"";width:1.3cqw;height:1.3cqw;background:#8296af;border-radius:50%}
+.scanTablet .qr,.scanCamera .qr{display:block;width:76%;aspect-ratio:1;background:white;border-radius:1.6cqw}
+.scanScene svg{display:block;width:100%;height:100%}
+.scanCamera{top:17%;left:62%;width:26%;height:72%;border-radius:4.6cqw;background:#203a59;color:white;gap:2cqw;font-size:3cqw;animation:aim 8s ease-in-out infinite}
+.scanCamera:after{content:"";width:4.3cqw;height:4.3cqw;border-radius:50%;background:white;box-shadow:0 0 0 .5cqw #203a59,0 0 0 .8cqw white}
+.scanCamera .qr{width:90%;position:relative;overflow:hidden}
+.scanCamera .qr:after{content:"";position:absolute;inset:0 0 auto;height:1cqw;background:#36ffbe;box-shadow:0 0 3cqw #13ffbf;animation:sweep 8s linear infinite}
+.scanInstall{position:absolute;inset:0;display:grid;align-content:center;text-align:center;gap:3cqw;border-radius:3cqw;background:#fff;color:#0a2149;animation:installCard 8s linear infinite}
+.scanInstall i{display:block;width:80%;margin:auto;background:#dfebfc;border-radius:3cqw;overflow:hidden}
+.scanInstall i:after{content:"";display:block;height:1.8cqw;background:#1a75fa;transform-origin:left;animation:downloadBar 8s linear infinite}
+.scanInstall span{color:#1a75fa;font-size:3.1cqw}
+.scanInstall span:after{content:"安装中";animation:doneLabel 8s steps(1) infinite}
+@keyframes aim{0%,8%,60%,100%{transform:none}24%,44%{transform:translate(-119%,4%) scale(1.08)}}
+@keyframes sweep{0%,20%{top:0}44%,100%{top:100%}}
+@keyframes installCard{0%,49%,98%,100%{opacity:0}54%,95%{opacity:1}}
+@keyframes downloadBar{0%,58%{transform:scaleX(0)}82%,100%{transform:scaleX(1)}}
+@keyframes doneLabel{82%{content:"安装完成"}}
+@keyframes cameraView{0%,8%,59%,100%{opacity:0}22%,49%{opacity:1}}
+.scanCamera .qr{animation:cameraView 8s linear infinite}
+.scanScene.installOnly .scanCamera,.scanScene.installOnly .scanInstall{animation:none}
+.scanScene.installOnly .scanInstall i:after,.scanScene.installOnly .scanInstall span:after{animation-delay:-4.5s;animation-iteration-count:1;animation-fill-mode:forwards}
+.scanScene.installOnly .scanCamera .qr{visibility:hidden}
+.scanScene.paused *,.scanScene.paused *:after{animation-play-state:paused}
+#scanDialog{border:none;border-radius:22px;width:min(92vw,500px);padding:22px;color:#0a2149;font:14px/1.7 "Microsoft YaHei",sans-serif}
+#scanDialog::backdrop{background:#0a1a3366}
+#scanDialog button{border-radius:24px;padding:10px 16px;color:#1a75fa}
+#scanDialog .openApp{background:#1a75fa;color:white;float:right}
+#details .scanControls{display:flex;justify-content:space-between;margin:5px 0 10px}
+.scanControls button{color:#1468d4;font-size:13px;padding:5px}
+@media(prefers-reduced-motion:reduce){.scanScene *,.scanScene *:after{animation:none}.scanInstall span:after{content:"安装完成"}}
+</style>
+<dialog id="scanDialog" aria-labelledby="scanTitle">
+ <h2 id="scanTitle">安装前引导</h2>
+ <div id="scanStage"></div>
+ <p>用手机相机扫描小林平板上的「App 下载码」，在手机浏览器中下载并安装智慧林 App。打开 App 登录后，再扫描设备绑定码。</p>
+ <button class="openApp" onclick="this.closest('dialog').close();document.querySelector('iframe').contentWindow.visitStep(3)">进入 App 登录</button>
+ <button onclick="this.closest('dialog').close()">关闭</button>
+</dialog>
+<script>
+function scanIllustration(code,step){
+ const scene=document.createElement('div')
+ scene.className='scanScene'+(step===2?' installOnly':'')
+ scene.setAttribute('role','img')
+ scene.setAttribute('aria-label','手机相机扫描小林平板上的 App 下载码，随后在手机上安装智慧林 App')
+ scene.innerHTML='<div class="scanTablet">小林平板'+code+'App 下载码</div><div class="scanCamera">手机相机'+code+'<div class="scanInstall">智慧林 App<i></i><span></span></div></div>'
+ return scene
+}
+function scanGuide(code,step){
+ const dialog=document.getElementById('scanDialog')
+ const stage=document.getElementById('scanStage')
+ document.getElementById('scanTitle').textContent=step===2?'下载与安装 · App 外':'扫码下载 · App 外'
+ stage.replaceChildren(scanIllustration(code,step))
+ if(!dialog.open)dialog.showModal()
+}
+function attachScan(code){
+ const target=document.getElementById('details')
+ const scene=scanIllustration(code,1)
+ const controls=document.createElement('div')
+ controls.className='scanControls'
+ const pause=document.createElement('button'),expand=document.createElement('button')
+ pause.textContent='暂停动画'
+ pause.onclick=()=>{pause.textContent=scene.classList.toggle('paused')?'继续播放':'暂停动画'}
+ expand.textContent='放大查看'
+ expand.onclick=()=>scanGuide(code,1)
+ controls.append(pause,expand)
+ target.append(scene,controls)
+}
+</script>

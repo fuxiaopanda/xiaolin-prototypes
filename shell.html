@@ -35,6 +35,7 @@ iframe{height:calc(100% - 46px)}#mobile{display:flex;height:46px;justify-content
 <iframe title="交互模拟器"></iframe><div id="veil" onclick="dismiss()"></div>
 <aside id="catalog"><h2>版本目录<button class="close" aria-label="关闭目录" onclick="dismiss()">×</button></h2><nav></nav><small id="product"></small><button id="share">复制版本链接</button></aside>
 <aside id="notes"><h2>页面说明<button class="close" aria-label="关闭说明" onclick="dismiss()">×</button></h2><div id="details" aria-live="polite"></div></aside>
+<!--SCAN_GUIDE-->
 <script>
 const data=DATA_HERE
 const $=s=>document.querySelector(s),latest=data.versions[0],nameOfProduct=data.product==='app'?'小林 App':'小林机器人平板'
@@ -60,7 +61,7 @@ function render(){
 }
 $('nav').onclick=e=>{if(e.target.closest('a'))dismiss()}
 const steps=['扫码下载','安装应用','管理员登录','绑定机器人','添加被监护人','连接无线网络','手机号登录','面容验证']
-const tips=['扫描下载码，进入安装页。','安装完成后打开智慧林 App。','输入管理员手机号和验证码登录。','扫描设备码，核对编号后绑定。','填写姓名和手机号。可提前录入人脸，也可在平板首次登录时录入。','选择无线网络，连接后继续。','使用绑定到这台小林的被监护人手机号登录。','已录入面容的用户刷脸登录，首次使用者按提示拍照录入。']
+const tips=['扫描下载码，进入安装页。','安装完成后打开智慧林 App。','安装前用手机相机扫描平板上的 App 下载码。打开智慧林 App 后，从本页登录管理员账号。','登录后用 App 扫描小林的设备绑定码，核对编号后绑定。','填写姓名和手机号。可提前录入人脸，也可在平板首次登录时录入。','选择无线网络，连接后继续。','使用绑定到这台小林的被监护人手机号登录。','已录入面容的用户刷脸登录，首次使用者按提示拍照录入。']
 // PAGE_GUIDE
 function describe(step,title,tip){
  const box=$('#details')
@@ -79,6 +80,7 @@ function describe(step,title,tip){
  }
  $('#notes').scrollTop=0
  if(current!==latest)return
+ if(step===3&&data.product==='app')attachScan($('iframe').contentWindow.downloadCode())
  const progress=document.createElement('progress')
  progress.max=8;progress.value=step;progress.style.width='100%'
  if(step){
@@ -90,7 +92,7 @@ function describe(step,title,tip){
  const list=document.createElement('div');list.id='steps'
  steps.forEach((label,i)=>{
   const button=document.createElement('button')
-  button.innerHTML='<b>'+(i+1)+'</b>'+label+'<small>'+(i<5?'App':'平板')+'</small>'
+  button.innerHTML='<b>'+(i+1)+'</b>'+label+'<small>'+(i<2?'App 外':i<5?'App':'平板')+'</small>'
   if(i+1===step)button.setAttribute('aria-current','step')
   button.onclick=()=>{dismiss();$('iframe').contentWindow.visitStep(i+1)}
   list.append(button)
