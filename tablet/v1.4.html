@@ -14,7 +14,7 @@ h2{margin:1cqw 0 4cqw;font-size:5cqw}article button{background:#ebf3ff;color:#15
 @media(max-width:560px){main{width:min(100vw,calc((100dvh - 55px)*.625));box-shadow:none;border-radius:0}footer{margin-top:9px;font-size:12px}footer button{padding:7px 10px}}
 </style>
 <main><div id="view"><div id="sheet"></div></div><div id="panel" hidden></div><div id="toast"></div></main>
-<footer><button onclick="back()">‹ 返回</button><button onclick="home()">首页</button><button id="flip" onclick="flip()">下一屏 ›</button><button id="hint" onclick="document.body.classList.toggle('show')">可点区域</button><span>平板模拟</span></footer>
+<footer><button onclick="back()">‹ 返回</button><button onclick="home()">首页</button><button id="flip" onclick="flip()">下一屏 ›</button><button id="hint" onclick="document.body.classList.toggle('show')">可点区域</button><span>模拟体验</span></footer>
 <style>
 #panel.music{display:flex;align-items:end;background:#15294655}
 #panel.music[hidden]{display:none}
@@ -82,13 +82,13 @@ function voices(mode,index){
  let row=el('div','','row'+(voice===s?' chosen':''))
  btn((manage?'':voice===s?'◉  ':'○  ')+s,()=>manage?voices('rename',i):choose(s),'',row)
  if(manage){btn('重命名',()=>voices('rename',i),'',row);btn('删除',()=>voices('remove',i),'remove',row)}
- else if(mode==='custom'){let play=btn('▶ 试听',()=>{let active=play.textContent.includes('暂停');a.querySelectorAll('.preview').forEach(v=>v.textContent='▶ 试听');clearTimeout(voiceTimer);if(!active){play.textContent='Ⅱ 暂停';say('模拟试听 · 无音频');voiceTimer=setTimeout(()=>play.textContent='▶ 试听',3500)}},'preview',row)}
+ else if(mode==='custom'){let play=btn('▶ 试听',()=>{let active=play.textContent.includes('暂停');a.querySelectorAll('.preview').forEach(v=>v.textContent='▶ 试听');clearTimeout(voiceTimer);if(!active){play.textContent='Ⅱ 暂停';say('试听');voiceTimer=setTimeout(()=>play.textContent='▶ 试听',3500)}},'preview',row)}
  })
  if(mode!=='system'){
  el('h3','添加新音色')
  if(manage)btn('上传音乐　›',()=>voices('upload'),'wide')
  btn('录制声音',()=>voices('consent'),'wide')
- el('small','仅模拟录制与试听，不采集声音。请使用本人或已获授权的声音。')}
+ el('small','请使用本人或已获授权的声音。')}
  return}
  if(mode==='rename'||mode==='remove'){
  let old=custom[index],rename=mode==='rename'
@@ -98,7 +98,7 @@ function voices(mode,index){
  btn(rename?'保存':'删除',()=>{if(rename){let s=valid(inp,old);if(!s)return;custom[index]=s;if(voice===old)voice=s}else{custom.splice(index,1);if(voice===old)voice=standard[0]}syncVoice();voices('manage')},rename?'wide primary':'wide danger',actions)
  if(rename){inp.focus();inp.select()}return}
  if(mode==='upload'){
- el('h2','上传音乐');el('p','选择本地音乐，仅使用文件名模拟添加音色，不上传或分析音频。')
+ el('h2','上传音乐');el('p','请选择本地音乐文件。')
  let file=el('input');file.type='file';file.accept='audio/*'
  file.onchange=()=>{if(file.files.length){let t=file.files[0].name.replace(/\.[^.]+$/,'').slice(0,16)||'音乐音色';if([...standard,...custom].includes(t))return say('音色名称已存在');custom.push(t);voices('manage')}}
  btn('取消',voiceBack,'wide');return}
@@ -106,16 +106,16 @@ function voices(mode,index){
  if(mode==='consent'){
  el('h2','录制声音','center');el('p','请在安静处朗读或演唱。','center');el('div','“今天天气真好，我想唱首歌送给你。”','sample center')
  let label=el('label'),check=el('input','','',label);check.type='checkbox';el('span','我同意用本人的录音创建演唱音色。','',label)
- el('small','演示模式 · 不会启用麦克风')
+ el('small','请在安静的环境中录音')
  let start=btn('开始录音',()=>voices('record'),'wide primary');start.disabled=true;check.onchange=()=>start.disabled=!check.checked
  }else if(mode==='record'){
- seconds=0;el('h2','正在录音','center');el('small','模拟录音 · 请自然说话或演唱','center')
+ seconds=0;el('h2','正在录音','center');el('small','录音 · 请自然说话或演唱','center')
  let clock=el('h2','00:00','center');clock.style.fontSize='10cqw';wave().classList.add('live')
  voiceTimer=setInterval(()=>clock.textContent=time(++seconds),1000)
  btn('结束录音',()=>{seconds=Math.max(seconds,1);draft='我的新音色';for(let j=2;custom.includes(draft);j++)draft='我的新音色'+j;voices('review')},'wide primary')
  btn('取消录音',voiceBack,'wide')
  }else{
- el('h2','录音已完成','center');el('small','我的录音　'+time(seconds)+'　·　模拟试听，无音频','center');let w=wave()
+ el('h2','录音已完成','center');el('small','我的录音　'+time(seconds)+'　·　试听，无音频','center');let w=wave()
  let play=btn('试听录音',()=>{clearTimeout(voiceTimer);listening=!listening;w.classList.toggle('live',listening);play.textContent=listening?'暂停试听':'试听录音';if(listening)voiceTimer=setTimeout(()=>play.click(),seconds*1000)},'wide')
  el('h3','音色名称');let inp=nameInput(draft)
  btn('保存并使用',()=>{let s=valid(inp);if(s){custom.push(s);choose(s)}},'wide primary')
@@ -160,7 +160,7 @@ function extras(n,b,sw){
 
  }
  if(n===52){
-  label(147,9,49,20,'版本与更新',()=>parent.openReleaseNotes())
+  label(147,9,49,20,'版本与更新',()=>say('当前已是最新版本'))
   b(9,87,182,40,'主动关怀设置',41)
   b(9,131,182,40,'界面语言',49)
   b(8,349,184,41,'机器人 Wi-Fi 连接',29)
@@ -205,29 +205,29 @@ function extras(n,b,sw){
    x.setAttribute('aria-pressed',i===role)
    if(i===role)x.style.boxShadow='inset 0 0 0 2px #237bff'
   }
-  label(9,256,182,18,films[film]+' · '+(role<0?'请选择角色':'已选角色 '+(role+1)),()=>say('各视频共用设计稿人物示例'),'background:#f7faff')
+  label(9,256,182,18,films[film]+' · '+(role<0?'请选择角色':'已选角色 '+(role+1)),()=>say('请选择视频角色'),'background:#f7faff')
   next(278,'下一步',107,role>=0)
  }
  if(n===107){
-  const add=b(7,58,186,132,'添加人脸照片',()=>menu('录入人脸',[['使用示例照片',()=>{photo=true;go(107,true)}]],'<p>仅使用设计稿示例，不采集或上传人脸。</p>'))
+  const add=b(7,58,186,132,'添加人脸照片',()=>menu('录入人脸',[['使用照片',()=>{photo=true;go(107,true)}]],'<p>请选择正面清晰的照片。</p>'))
   if(photo){
    add.style.backgroundColor='white'
    const sample=document.createElement('div');sample.style.cssText='position:absolute;inset:3% 24% 16%;border-radius:3cqw'
    crop(sample,100,60,43,84,96);add.append(sample)
-   label(10,164,180,20,'已添加示例照片 · 重新选择',()=>add.click(),'background:white')
+   label(10,164,180,20,'已添加照片 · 重新选择',()=>add.click(),'background:white')
   }
-  label(8,257,184,19,photo?'已选角色 '+(role+1)+' · 仅模拟生成':'请添加人脸照片',()=>add.click(),'background:#f7faff')
-  next(278,'开始生成',()=>{go(108);say('已生成模拟预览，未处理真实人脸')},photo)
+  label(8,257,184,19,photo?'已选角色 '+(role+1)+'':'请添加人脸照片',()=>add.click(),'background:#f7faff')
+  next(278,'开始生成',()=>{go(108);say('预览已生成')},photo)
  }
  if(n===108){
-  b(6,44,188,113,'播放示例',109)
-  label(6,206,188,18,films[film]+' · 设计稿预览',()=>say('仅展示示例画面'))
+  b(6,44,188,113,'播放',109)
+  label(6,206,188,18,films[film]+' · 预览',()=>say('视频预览'))
   label(7,236,89,22,'原视频',109,primary)
   if(stack.at(-1)?.[0]===107)label(102,236,90,22,'角色替换后',110,primary)
  }
  if(n===109||n===110){
   b(164,64,28,27,'关闭预览',back)
-  b(6,93,186,121,'模拟播放',()=>say('仅展示视频画面，无真实播放'))
+  b(6,93,186,121,'播放',()=>say('视频预览'))
   if(stack.at(-2)?.[0]===107)label(55,70,103,17,n===109?'查看替换后':'查看原视频',()=>go(n===109?110:109,true))
  }
 }
@@ -236,7 +236,7 @@ Care.close()
  clearTimeout(delay);closePanel();$('#toast').textContent=''
  if(page&&!replace)stack.push([page,view.scrollTop])
  page=n;const [height,src]=pics[({73:271,74:272,61:259,62:260,63:261,86:285,87:286,88:287,89:288})[n]||n]
- sheet.style.height=height/2+'cqw';sheet.innerHTML='<img alt="小林机器人平板演示" src="'+src+'">';view.scrollTop=0
+ sheet.style.height=height/2+'cqw';sheet.innerHTML='<img alt="小林机器人平板" src="'+src+'">';view.scrollTop=0
  $('#flip').textContent=n===273?'第一屏 ›':'下一屏 ›'
  function b(x,y,w,h,name,k,swap=false){
  let el=document.createElement('button');el.title=name;el.setAttribute('aria-label',name);el.style.cssText='left:'+x/2+'%;top:'+y/2+'cqw;width:'+w/2+'%;height:'+h/2+'cqw'
@@ -244,7 +244,7 @@ Care.close()
  function sw(x,y,w,h,name){let id=n+name;const pref=[41,42,43].includes(n)?Care.careSwitch(id):null;states[id]=pref?pref.get():(states[id]??true);let el=b(x,y,w,h,name,()=>{if(pref)pref.toggle();states[id]=!states[id];paint()});function paint(){el.className=states[id]?'sw':'sw off';el.setAttribute('aria-pressed',states[id])}paint()}
  function later(next,ms){delay=setTimeout(()=>go(next,true),ms)}
  function rows(ids,t,dy,names){ids.forEach((k,i)=>b(6,t+i*dy,188,dy-2,names[i],k))}
- function voiceAssistant(){menu('模拟语音指令',[['小林，陪我聊聊天',138],['小林，帮我拍张照',113],['小林，播放音乐',142],['小林，打开智能陪护',63]])}
+ function voiceAssistant(){menu('语音指令',[['小林，陪我聊聊天',138],['小林，帮我拍张照',113],['小林，播放音乐',142],['小林，打开智能陪护',63]])}
  if([73,74,61,62,273].includes(n)){
  let second=n===74||n===62,awake=n<70
  b(168,10,30,33,'设置',52)
@@ -257,36 +257,36 @@ Care.close()
  if(n===41){sw(157,73,26,16,'主动关怀');rows([42,43,47],112,58,['分场景开关','免打扰时段','关怀记录'])}
  if(n===42)for(let i=0;i<8;i++)sw(162,59+i*27.55,22,13,'场景'+i)
  if(n===43){sw(164,56,22,13,'午休');sw(164,158,22,13,'夜间');Care.quietHours(b)}
- if(n===29){sw(167,44,21,13,'无线网络');b(60,250,80,35,'刷新',()=>say('模拟网络已刷新'))}
+ if(n===29){sw(167,44,21,13,'无线网络');b(60,250,80,35,'刷新',()=>say('网络已刷新'))}
  if(n===6)for(let i=0;i<3;i++)sw(164,118+i*62,23,13,'自动呼叫'+i)
  if(n===65)Care.tabletReminders()
  if(n===83){[75,76].forEach((k,i)=>b(8,127+i*72,90,21,'编辑资料',()=>menu('编辑资料',[['用户信息',k],['体征阈值',86]])));b(7,81,140,40,'用户详情',75)}
 
  if(n>=86&&n<=89){
- if(n===89){b(16,242,79,29,'继续设置',back);b(102,242,84,29,'确定保存',()=>{stack.pop();back();say('模拟保存成功')})}
+ if(n===89){b(16,242,79,29,'继续设置',back);b(102,242,84,29,'确定保存',()=>{stack.pop();back();say('保存成功')})}
  else{b(30,14,61,34,'用户信息',back);[86,87,88].forEach((k,i)=>b(7+64*i,55,59,22,['血压','心率','血氧'][i],k,true));if(n===88)b(7,390,186,26,'保存',89)}}
  if(n===136)b(5,77,190,64,'如何保持血压稳定',137)
  if(n===139){b(5,59,190,62,'摔倒呼救',141);b(5,209,190,62,'姿态异常',140)}
  if(n===147||n===148||n===80){
  if(n!==80){b(6,60,92,26,'日常通话',147,true);b(101,60,93,26,'呼救通话',148,true)}
- b(128,88,66,210,'模拟呼叫',149)}
- if(n===149||n===150){b(75,228,50,61,'挂断',back);for(let i of [0,1]){let btn=b(15+123*i,235,42,50,i?'扬声器':'麦克风',()=>{btn.style.opacity=btn.style.opacity==='1'?'0':'1';say(btn.style.opacity==='1'?'已模拟关闭':'已模拟开启')});btn.style.background='#12223388';btn.style.opacity='0'}if(n===149)later(150,2500)}
+ b(128,88,66,210,'呼叫',149)}
+ if(n===149||n===150){b(75,228,50,61,'挂断',back);for(let i of [0,1]){let btn=b(15+123*i,235,42,50,i?'扬声器':'麦克风',()=>{btn.style.opacity=btn.style.opacity==='1'?'0':'1';say(btn.style.opacity==='1'?'已关闭':'已开启')});btn.style.background='#12223388';btn.style.opacity='0'}if(n===149)later(150,2500)}
 
  if(n===152){b(135,9,61,29,'任务记录',155);b(5,149,190,49,'市场调研',153)}
- if(n===153)b(5,39,190,270,'填写问卷',()=>menu('体验调研',['满意','一般','有待改善'].map(s=>[s,()=>{closePanel();say('已模拟提交：'+s)}])))
+ if(n===153)b(5,39,190,270,'填写问卷',()=>menu('体验调研',['满意','一般','有待改善'].map(s=>[s,()=>{closePanel();say('已提交：'+s)}])))
  if(n===161)b(5,97,190,43,'干锅土豆片',163)
- if(n===112)b(5,47,190,260,'示例视频',166)
+ if(n===112)b(5,47,190,260,'视频',166)
  if(n===163||n===166){
  let run=false,v=n===163?204:218,elapsed=0
  let bar=document.createElement('div');bar.style.cssText='position:absolute;left:8%;top:'+v/2+'cqw;height:1cqw;background:#247aff';sheet.append(bar)
  function tick(){bar.style.width=elapsed*84/60+'%';if(run){if(elapsed>=60){run=false;elapsed=0;return}elapsed++;delay=setTimeout(tick,1000)}}
- function play(){clearTimeout(delay);run=!run;tick();say(run?'模拟播放中 · 无音视频':'已暂停')}
- b(7,41,186,106,'模拟播放',play);b(10,v+6,40,46,'播放或暂停',play)
+ function play(){clearTimeout(delay);run=!run;tick();say(run?'播放中':'已暂停')}
+ b(7,41,186,106,'播放',play);b(10,v+6,40,46,'播放或暂停',play)
  }
  if(n===164)b(5,109,92,67,'麻将',()=>say('游戏仅展示入口'))
  if(n===142||n===144){let playing=true;let list=n===142?['好日子','月亮代表我的心','智取威虎山','高山流水']:['白雪公主','样板戏选段','神笔马良','花木兰'];let cur=0
  function track(i){cur=(i+4)%4;playing=true;show()}
- function show(){let a=sheet.querySelector('.playing');if(!a){a=b(6,270,103,42,'当前曲目',pause);a.className='playing';a.style.cssText+=';background:white;font-size:3.6cqw'}a.textContent=list[cur]+(playing?' · 模拟播放':' · 已暂停');ctrl.textContent=playing?'Ⅱ':'▶'}
+ function show(){let a=sheet.querySelector('.playing');if(!a){a=b(6,270,103,42,'当前曲目',pause);a.className='playing';a.style.cssText+=';background:white;font-size:3.6cqw'}a.textContent=list[cur]+(playing?' · 播放':' · 已暂停');ctrl.textContent=playing?'Ⅱ':'▶'}
  function pause(){playing=!playing;show()}
  list.forEach((t,i)=>b(7,(n===142?77:62)+i*44,186,41,t,()=>track(i)))
  b(120,273,25,33,'上一首',()=>track(cur-1));let ctrl=b(148,276,20,20,'暂停或播放',pause);ctrl.style.cssText+=';border-radius:50%;background:#267aff;color:white';b(170,273,24,33,'下一首',()=>track(cur+1));show()}
@@ -299,10 +299,10 @@ Care.close()
  function paint(){buttons.forEach((e,i)=>e.style.cssText+=';border-radius:1.8cqw;font-size:4cqw;background:#f3f7fc;'+(i===styleIndex?'color:#156cff;border:1px solid #408aff':'color:#123044;border:1px solid #e6edf7'))}paint()
  b(6,288,188,26,'生成音乐',120)}
  if(n===120)later(121,1900)
- if(n===121){b(6,243,188,32,'再生成一遍',120,true);let play=b(6,210,188,29,'播放音乐',()=>{play.textContent=play.textContent==='暂停模拟'?'播放音乐':'暂停模拟';play.className='blue';say('仅演示播放状态')})}
- if(n===122)b(5,44,190,250,'音乐历史',()=>say('模拟试听 · 无音频'))
+ if(n===121){b(6,243,188,32,'再生成一遍',120,true);let play=b(6,210,188,29,'播放音乐',()=>{play.textContent=play.textContent==='暂停'?'播放音乐':'暂停';play.className='blue';say('播放状态已更新')})}
+ if(n===122)b(5,44,190,250,'音乐历史',()=>say('试听'))
  if(n===95)later(96,1600)
- if(n===96||n===100){b(146,9,50,29,'历史记录',98);b(6,41,187,105,'查看原图',()=>preview(n,12,42,176,103));b(6,148,89,26,'查看原图',()=>preview(n,12,42,176,103));b(99,148,92,26,'保存图片',()=>say('已模拟保存'))}
+ if(n===96||n===100){b(146,9,50,29,'历史记录',98);b(6,41,187,105,'查看原图',()=>preview(n,12,42,176,103));b(6,148,89,26,'查看原图',()=>preview(n,12,42,176,103));b(99,148,92,26,'保存图片',()=>say('已保存'))}
  if(n===98){b(6,79,188,46,'老照片合照',96);b(6,128,188,50,'照片清晰化',100)}
  if(n>=113&&n<=116){b(6,239,188,34,'取消拍照',back);later(n+1,n===116?650:1000)}
  if(n===117){b(6,240,91,37,'照片优化',100);b(103,240,91,37,'再拍一张',113,true);b(7,46,186,106,'查看原图',()=>preview(n,7,46,186,106))}
@@ -313,7 +313,7 @@ function preview(n,x,y,w,h){
  menu('照片',[],'<div style="overflow:hidden;border-radius:2cqw;aspect-ratio:'+w+'/'+h+'"><img style="width:'+20000/w+'%;transform:translate('+-x/2+'%,'+-y/3.2+'%)" src="'+pics[n][1]+'"></div>')}
 view.onpointerdown=e=>{press=e.clientX;skip=false}
 view.onpointerup=e=>{if([73,74,61,62,273].includes(page)&&Math.abs(e.clientX-press)>42){skip=true;flip(e.clientX<press?1:-1)}}
-view.addEventListener('click',e=>{if(skip){skip=false;e.stopPropagation()}else if(e.target===sheet||e.target===view)say('点击「可点区域」查看演示入口')},true)
+view.addEventListener('click',e=>{if(skip){skip=false;e.stopPropagation()}else if(e.target===sheet||e.target===view)say('')},true)
 document.onkeydown=e=>{if(e.key==='Escape')back();if(panel.hidden&&[73,74,61,62,273].includes(page)&&['ArrowLeft','ArrowRight'].includes(e.key))flip(e.key==='ArrowLeft'?-1:1)}
 home()
 </script></html>

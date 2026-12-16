@@ -58,7 +58,7 @@ function devices(){
  },'robotName')+'<span class="role">'+roleOf(d)+'</span>'+(accountFor(d)==null?btn('管理',()=>show('管理小林',()=>box(info(d.name,code(d)))+wide('修改名称',()=>rename(d))+btn('移除设备',()=>removeDevice(d),'wide danger'),devices)):'')+'</div>').join('')+'</div>'+
  (!options.length?hint('暂无可查看的小林设备'):'')+
  wide('确定',()=>selected?selectDevice(selected):repaint())+btn('取消',repaint,'wide subtle')+
- (preview?btn('退出预览',stopPreview,'wide'):admin()?btn('恢复演示数据',()=>confirmIt('恢复演示数据','将重置此浏览器中的演示数据。',()=>{D=seed();save();D=read();save();exit()},devices),'wide subtle'):'')+'</div>')
+ (preview?btn('退出预览',stopPreview,'wide'):admin()?btn('恢复初始数据',()=>confirmIt('恢复初始数据','确定恢复初始数据？',()=>{D=seed();save();D=read();save();exit()},devices),'wide subtle'):'')+'</div>')
  const el=document.getElementById('care');el.classList.add('switching')
  for(const option of el.querySelectorAll('.deviceOption')){
  option.querySelector('button').setAttribute('aria-pressed',option.classList.contains('selected'))
@@ -82,7 +82,7 @@ function showRobot(b,d,x,y,w,h){
 }
 function enforceView(n,host){
  if(pad)return
- const rules={'告警记录':'alarms','紧急联系人':'contacts','健康监测':'health','用户管理':'users','智能提醒':'reminders','实时监控':'monitor','主动关怀':'care','紧急消息':'notify','消息记录':'call','模拟来电':'notify','系统消息':'hardware','切换设备':'devices'}
+ const rules={'告警记录':'alarms','紧急联系人':'contacts','健康监测':'health','用户管理':'users','智能提醒':'reminders','实时监控':'monitor','主动关怀':'care','紧急消息':'notify','消息记录':'call','来电':'notify','系统消息':'hardware','切换设备':'devices'}
  for(const el of host.querySelectorAll('button[title]')){
  const key=el.title==='设备管理'?(n===83?'devices':'hardware'):el.title==='呼叫记录'?'call':rules[el.title]
  if(key&&!allowed(key)){

@@ -207,7 +207,7 @@ td.muted{color:var(--text3)}
         </ul>
       </li>
       <li><a href="chat.html"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4z"/></svg><span>聊天记录</span></a></li>
-      <li><a href="#"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1.5-4 4-5 7-5s5.5 1 7 5"/></svg><span>个人档案</span></a></li>
+      <li><a href="device-manage.html#profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1.5-4 4-5 7-5s5.5 1 7 5"/></svg><span>个人档案</span></a></li>
       <li><a href="#"><svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg><span>移动端账号管理</span></a></li>
       <li><a href="#"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20c1-3.5 3.5-5 6-5s5 1.5 6 5"/><circle cx="17" cy="9" r="2.5"/><path d="M15 15c3 0 5 1.5 6 4.5"/></svg><span>紧急联系人管理</span></a></li>
       <li><a href="#"><svg viewBox="0 0 24 24"><path d="M12 3l9 17H3z"/><path d="M12 10v4M12 17v.5"/></svg><span>紧急求救记录</span></a></li>
@@ -250,7 +250,10 @@ td.muted{color:var(--text3)}
 
     <div class="content">
 
-      <div class="tabs">
+      <section class="pane" id="pane-profile"><div class="card"><div class="sec-title">个人档案</div>
+ <label>被看护人　<select class="select" id="person"></select></label><p id="identity"></p>
+ <div class="sec-title">体征阈值</div><div id="personal"></div></div></section>
+ <div class="tabs">
         <div class="active" data-tab="list">设备列表</div>
         <div data-tab="robot">机器人视角</div>
         <div data-tab="config">品类与阈值配置</div>
@@ -368,27 +371,9 @@ td.muted{color:var(--text3)}
           </div>
         </div>
         <div class="card" style="margin-bottom:16px">
-          <div class="sec-title">体征阈值（按被看护人）</div>
-          <div class="kv">
-            <div class="k">被看护人</div>
-            <div class="v">
-              <select class="select" style="width:220px">
-                <option>王秀兰（老人）</option>
-                <option>李建国（老人）</option>
-              </select>
-              <span class="muted" style="margin-left:12px">指标页签：血压（本期）｜心率、血氧（预留）</span>
-            </div>
-          </div>
-          <div class="table-wrap" style="margin-top:12px">
-            <table class="el">
-              <thead><tr><th>指标</th><th>高危预警</th><th>低危预警</th><th>未触发预警</th><th>低危预警</th><th>高危预警</th></tr></thead>
-              <tbody>
-                <tr><td>收缩压（高压）mmHg</td><td style="color:#f56c6c">&lt; 80</td><td style="color:#e6a23c">80 – 90</td><td style="color:#67c23a">90 – 135</td><td style="color:#e6a23c">135 – 180</td><td style="color:#f56c6c">&gt; 180</td></tr>
-                <tr><td>舒张压（低压）mmHg</td><td style="color:#f56c6c">&lt; 60</td><td style="color:#e6a23c">60 起</td><td style="color:#67c23a">60 – 85</td><td style="color:#e6a23c">85 – 110</td><td style="color:#f56c6c">&gt; 110</td></tr>
-              </tbody>
-            </table>
-          </div>
-          <p class="note">低危区间双滑块可调；高危区间默认锁定，仅收缩压高危上限可在 130 – 180 调整。区间不合法时保存置灰；未配置个人阈值时使用后台默认区间，命中预警进入消息中心与告警记录。</p>
+          <div class="sec-title">默认体征阈值</div>
+          <p class="note">各指标优先使用个人档案中的配置，其余指标沿用以下默认值。</p>
+          <form id="defaults"><div id="ranges"></div><button class="btn primary">保存默认阈值</button></form>
         </div>
         <div class="card">
           <div class="sec-title">阈值配置</div>
@@ -396,7 +381,7 @@ td.muted{color:var(--text3)}
             <div class="k">离线判定时长</div><div class="v">默认 30 分钟未收到心跳即判离线，可按品类覆盖</div>
             <div class="k">缺报提醒阈值</div><div class="v">数据项超过 24 小时未上报标记缺报</div>
           </div>
-          <p class="note">示例页仅演示配置项；阈值由后台统一驱动，端侧在线 / 离线与缺报提示口径与之一致。</p>
+
         </div>
       </section>
 
@@ -602,13 +587,79 @@ function renderRobot(){
   }).join('');
 }
 
+let profiles,relay
+const peer='http://'+location.hostname+':8788'
+if(location.port==='8787'){
+ relay=document.createElement('iframe');relay.hidden=true;relay.src=peer+'/?careRelay=1'
+ window.addEventListener('message',e=>{
+  if(e.origin!==peer||e.source!==relay.contentWindow||!e.data)return
+  profiles=e.data.people
+  if(e.data.defaults)localStorage.setItem('xl-defaults',e.data.defaults)
+  if(!byId('defaults').contains(document.activeElement))byId('ranges').innerHTML=ranges()
+  profilePage()
+ })
+ document.body.append(relay)
+}
+const base=['90-135','60-85','60-100','95-100','80-180','50-110','50-150','93-100']
+const metrics=['收缩压 mmHg','舒张压 mmHg','心率 次/分','血氧饱和度 %']
+const byId=id=>document.getElementById(id)
+function ranges(person){
+ const defaults=JSON.parse(localStorage.getItem('xl-defaults')||'null')||base
+ const editable=!person
+ const row=metrics.map((label,i)=>{
+  const bound=j=>String(person?.limits?.[j]||defaults[j]).split('-').map(Number)
+  const values=[bound(i+4)[0],...bound(i),bound(i+4)[1]]
+  return '<tr><td>'+label+'</td>'+values.map((v,k)=>'<td>'+(i===3&&k===3?'—':editable?'<input class="select" style="width:85px" type="number" required min="0" aria-label="'+label+['高危下限','正常下限','正常上限','高危上限'][k]+'" value="'+v+'" '+(i===3&&k===2?'readonly':'')+'>':v)+'</td>').join('')+(editable?'':'<td>'+[i,i+4].map(j=>person.limits?.[j]?'个人':'默认').join(' / ')+'</td>')+'</tr>'
+ })
+ return '<table class="el"><thead><tr><th>指标</th><th>高危下限</th><th>正常下限</th><th>正常上限</th><th>高危上限</th>'+(editable?'':'<th>来源（正常 / 高危）</th>')+'</tr></thead><tbody>'+row.join('')+'</tbody></table>'
+}
+byId('ranges').innerHTML=ranges()
+byId('defaults').onsubmit=e=>{
+ e.preventDefault()
+ const next=[]
+ for(const [i,row] of [...byId('ranges').querySelectorAll('tbody tr')].entries()){
+  const [a,b,c,d=100]=[...row.querySelectorAll('input')].map(el=>el.valueAsNumber)
+  const [min,max]=base[i+4].split('-').map(Number)
+  if(a<min||d>max||a>b||b>=c||c>d||(i===3&&a>=b))return toast('请核对'+metrics[i]+'的预警边界')
+  next[i]=b+'-'+c;next[i+4]=a+'-'+d
+ }
+ localStorage.setItem('xl-defaults',JSON.stringify(next));relay?.contentWindow.postMessage(JSON.stringify(next),peer);toast('默认阈值已保存')
+}
+function profilePage(){
+ const active=location.hash==='#profile'
+ document.querySelector('.tabs').hidden=active
+ document.querySelector('.tabs').style.display=active?'none':''
+ document.querySelector('a[href="device-manage.html#profile"]').classList.toggle('active',active)
+ document.querySelector('a[href="device-manage.html"]').classList.toggle('active',!active)
+ if(!active){
+  if(byId('pane-profile').classList.contains('show'))document.querySelector('[data-tab=list]').click()
+  return
+ }
+ document.querySelectorAll('.pane').forEach(el=>el.classList.toggle('show',el.id==='pane-profile'))
+ document.querySelectorAll('.tabs div').forEach(el=>el.classList.remove('active'))
+ byId('crumb').textContent='个人档案'
+ const data=JSON.parse(localStorage.getItem('xiaolin-v14-demo-2')||'null')
+ const people=profiles||data?.people||[{name:'刘美华',phone:'13800000001'},{name:'吴大勇',phone:'13800000002'},{name:'赵春梅',phone:'13800000003'},{name:'陈建国',phone:'13800000004'},{name:'孙秀兰',phone:'13800000005'}]
+ const select=byId('person'),last=select.value
+ select.replaceChildren(...people.map(p=>new Option(p.name,p.phone)))
+ if(people.some(p=>p.phone===last))select.value=last
+ select.onchange=()=>{
+  const p=people[select.selectedIndex]
+  byId('identity').textContent=p?'手机号　'+p.phone:'暂无档案'
+  byId('personal').innerHTML=p?ranges(p):''
+ }
+ select.onchange()
+}
+window.addEventListener('hashchange',profilePage)
+window.addEventListener('storage',profilePage)
+profilePage()
 function renderConfig(){
   document.getElementById('tb-cat').innerHTML=Object.keys(CAT).map(k=>`
     <tr><td class="mono">${k}</td><td>${CAT[k].name}</td><td>${CAT[k].items}</td><td>${CAT[k].self==='支持'?'<span class="tag tag-online">支持</span>':'<span class="tag tag-gray">暂不支持</span>'}</td></tr>`).join('');
   const metricRows=[
     ['radar','在离床 / 呼吸 / 跌倒','—','按品类阈值','24 小时'],
-    ['bp','收缩压 / 舒张压 / 脉率','mmHg / 次/分','收缩压 90-140，舒张压 60-90，脉率 50-100','24 小时'],
-    ['oximeter','血氧饱和度 / 脉率','% / 次/分','血氧 ≥ 95，脉率 50-100','24 小时'],
+    ['bp','收缩压 / 舒张压 / 脉率','mmHg / 次/分','血压按默认体征阈值，脉率 50–100','24 小时'],
+    ['oximeter','血氧饱和度 / 脉率','% / 次/分','血氧按默认体征阈值，脉率 50–100','24 小时'],
     ['camera','跌倒 / 异常行为','—','事件触发即上报','24 小时'],
     ['watch','心率 / 血氧 / 血压 / 步数 / 热量 / 距离 / 睡眠分期','次/分、%、mmHg、步、千卡、公里、时:分','按数据项正常范围配置','24 小时'],
     ['earphone','佩戴时长','小时','—','7 天']
@@ -696,6 +747,7 @@ document.getElementById('f-to').onchange=renderList;
 
 document.querySelectorAll('.tabs div').forEach(tab=>{
   tab.onclick=()=>{
+    if(location.hash==='#profile')history.replaceState(null,'',location.pathname)
     document.querySelectorAll('.tabs div').forEach(t=>t.classList.remove('active'));
     tab.classList.add('active');
     document.querySelectorAll('.pane').forEach(p=>p.classList.remove('show'));

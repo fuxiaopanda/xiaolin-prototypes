@@ -19,7 +19,7 @@ function back(){if(Care.back())return;go(stack.pop()||10,1)}
 function go(n,mode=0){
 Care.close()
 if(mode===2)stack.length=0;else if(!mode&&page&&page!==n)stack.push(page)
-page=n;app.innerHTML='<img alt="智慧林 App 模拟界面" src="'+pics[n]+'"><div id="msg"></div>'
+page=n;app.innerHTML='<img alt="智慧林 App 界面" src="'+pics[n]+'"><div id="msg"></div>'
 function b(l,t,w,h,label,k,r=0){
 let el=document.createElement('button');el.title=label;el.setAttribute('aria-label',label);el.style.cssText='left:'+l/2+'%;top:'+t/4.32+'%;width:'+w/2+'%;height:'+h/4.32+'%'
 el.onclick=()=>typeof k==='function'?k():go(k,r);app.append(el);return el}
@@ -32,7 +32,7 @@ let second=n===11
 b(43,269,114,16,'切换功能',second?10:11,1);b(9,300,182,80,'实时监控',12);b(161,20,36,36,'呼叫记录',75);b(25,57,136,109,'设备管理',55)}
 if(n===77)[79,80,81].forEach((k,i)=>b(8,59+i*57,184,51,['系统消息','紧急消息','消息记录'][i],k))
 if(n===80)b(5,150,190,44,'查看详情',17)
-if(n===83){b(7,80,186,109,'设备管理',55);[90,96,110,102,84,()=>parent.openReleaseNotes()].forEach((k,i)=>b(10,216+i*25.5,180,25,['主动关怀','系统设置','意见反馈','关于我们','语言切换','检查更新'][i],k))}
+if(n===83){b(7,80,186,109,'设备管理',55);[90,96,110,102,84,()=>say('当前已是最新版本')].forEach((k,i)=>b(10,216+i*25.5,180,25,['主动关怀','系统设置','意见反馈','关于我们','语言切换','检查更新'][i],k))}
 if(n===96){
  // The settings artwork uses a 200 × 432 coordinate system.
  const list=app.firstElementChild.cloneNode()
@@ -55,7 +55,7 @@ if(n===18)b(7,186,186,41,'血氧记录',42)
 if(n===25||n===26){b(8,91,92,25,'已通过',26,1);b(100,91,92,25,'其它状态',25,1)}
 if(n===75||n===76){b(8,91,92,25,'日常通话',75,1);b(100,91,92,25,'呼救通话',76,1)}
 if(n===55){b(6,119,188,70,'智能手表',56);b(163,52,32,35,'添加设备',57)}
-if(n===56){[44,45,41,50,53,54].forEach((k,i)=>b(9+i%3*61,154+Math.floor(i/3)*89,60,54,'查看指标',k));b(140,83,54,23,'同步',()=>say('模拟同步完成'))}
+if(n===56){[44,45,41,50,53,54].forEach((k,i)=>b(9+i%3*61,154+Math.floor(i/3)*89,60,54,'查看指标',k));b(140,83,54,23,'同步',()=>say('同步完成'))}
 if(n>=41&&n<=54){
 ;[41,44,45,50,53,54].forEach((k,i)=>b(5+i*23,82,23,24,['血氧','血压','心率','步数','热量','距离'][i],k,1))
 b(145,82,52,24,'智能手表',56)
@@ -67,12 +67,12 @@ let z=1,x=0,y=0;app.insertAdjacentHTML('afterbegin','<div id="cam"><img src="'+p
 function move(dx,dy,v){z=Math.max(1,Math.min(2.5,v));let lim=(z-1)*50;x=Math.max(-lim,Math.min(lim,x+dx));y=Math.max(-lim,Math.min(lim,y+dy));document.querySelector('#cam img').style.transform='translate('+x*.9+'%,'+y*.266+'%) scale('+z+')'}
 ;[[82,223,0,8],[45,260,8,0],[118,260,-8,0],[82,296,0,-8],[82,260,0,0]].forEach(([l,t,a,c],i)=>b(l,t,36,36,['上','左','右','下','复位'][i],()=>i===4?move(0,0,1):move(a,c,Math.max(1.4,z))))
 b(12,348,52,59,'放大',()=>move(0,0,z+.25));b(74,348,52,59,'缩小',()=>move(0,0,z-.25))
-b(133,348,54,59,'截图',()=>{let cv=document.createElement('canvas');cv.width=720;cv.height=460;cv.getContext('2d').drawImage(app.querySelector('#cam img'),400-(360+x*7.2)/z,461-(230+y*4.6)/z,720/z,460/z,0,0,720,460);let a=document.createElement('a');a.href=cv.toDataURL();a.download='模拟监控.png';a.click()})}
+b(133,348,54,59,'截图',()=>{let cv=document.createElement('canvas');cv.width=720;cv.height=460;cv.getContext('2d').drawImage(app.querySelector('#cam img'),400-(360+x*7.2)/z,461-(230+y*4.6)/z,720/z,460/z,0,0,720,460);let a=document.createElement('a');a.href=cv.toDataURL();a.download='监控.png';a.click()})}
 Care.mount(n,b)
 }
 app.onpointerdown=e=>start=e.clientX
 app.onpointerup=e=>{let dx=e.clientX-start;if(Math.abs(dx)>45&&[10,11].includes(page))go(dx<0?11:10,1)}
-app.onclick=e=>{if(e.target===app)say('点击下方「可点区域」查看演示入口')}
+app.onclick=e=>{if(e.target===app)say('')}
 document.onkeydown=e=>{if(e.key==='Escape')back()}
 go(10)
 </script></html>

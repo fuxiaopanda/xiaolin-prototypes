@@ -51,7 +51,7 @@ function capture(name,known,done,back){
  const screen=art('face36',back)
  screen.arrow()
  if(known)screen.text('刷脸登录',29,3.8,42,6.1,'heading')
- screen.text('模拟体验 · 不调用摄像头',15,85.6,70,5,'note')
+ screen.text('请正对镜头',15,85.6,70,5,'note')
  const finish=()=>{
   if(known||!pad)return done()
   const success=art('face38',back)
