@@ -18,7 +18,7 @@ for(const product of ['app','tablet']){
 }
 fs.cpSync('admin','dist/admin',{recursive:true})
 for(const file of fs.readdirSync('admin').filter(name=>name.endsWith('.html'))){
- const source=read('admin/'+file)
+ const source=read('admin/'+file).replace('<!-- ADMIN_REGISTRY -->',()=>read('admin-registry.html').replace(/^\uFEFF/,''))
  const anchor=file==='index.html'?'<div class="bar">':'<aside class="sidebar">'
  if(!source.includes(anchor)) throw Error('缺少切换栏容器 '+file)
  fs.writeFileSync('dist/admin/'+file,source.replace(anchor,()=>anchor+switchBar('admin')))
