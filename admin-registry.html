@@ -60,6 +60,107 @@
  open.onupgradeneeded=()=>open.result.createObjectStore('records',{keyPath:'id'});
  db=await request(open);
  records=(await request(db.transaction('records').objectStore('records').getAll())).filter(x=>x.mode===mode);
+ const examples=[
+  {
+    "id": "demo-release-01",
+    "mode": "releases",
+    "time": "2026-12-15T14:30",
+    "type": "小林",
+    "version": "1.2.0",
+    "remind": "是",
+    "force": "否",
+    "users": "试点家庭",
+    "devices": "测试批次 XL-DEMO-A",
+    "recorder": "测试同事（示例）",
+    "modules": {
+      "后端": {
+        "notes": "完善呼救记录的设备筛选",
+        "staff": "后端同事（示例）"
+      },
+      "APP": {
+        "notes": "新增按被看护人查看记录",
+        "staff": "安卓同事（示例）"
+      }
+    }
+  },
+  {
+    "id": "demo-release-02",
+    "mode": "releases",
+    "time": "2026-12-12T10:00",
+    "type": "魔力盒",
+    "version": "2.0.1",
+    "remind": "是",
+    "force": "是",
+    "users": "测试用户",
+    "devices": "测试批次 MB-DEMO-A",
+    "recorder": "测试同事（示例）",
+    "modules": {
+      "小程序": {
+        "notes": "优化绑定结果提示",
+        "staff": "小程序同事（示例）"
+      },
+      "嵌入式": {
+        "notes": "修复测试环境中的配网重试",
+        "staff": "固件同事（示例）"
+      }
+    }
+  },
+  {
+    "id": "demo-shipment-01",
+    "mode": "shipments",
+    "time": "2026-12-15T15:00",
+    "type": "小林",
+    "purpose": "参展",
+    "inspector": "测试同事（示例）",
+    "quality": "100",
+    "returns": "0",
+    "replacements": "0",
+    "description": "参展样机批次，已完成外观、开机、配网和音频检查。",
+    "devices": [
+      [
+        "XL-DEMO-001",
+        "192.0.2.11",
+        "02:00:00:00:00:11",
+        "1.2.0"
+      ],
+      [
+        "XL-DEMO-002",
+        "192.0.2.12",
+        "02:00:00:00:00:12",
+        "1.2.0"
+      ]
+    ]
+  },
+  {
+    "id": "demo-shipment-02",
+    "mode": "shipments",
+    "time": "2026-12-11T11:00",
+    "type": "魔力盒",
+    "purpose": "赠送",
+    "inspector": "测试同事（示例）",
+    "quality": "100",
+    "returns": "1",
+    "replacements": "1",
+    "description": "赠送样机批次，其中一台退回后已更换。清单为最终出厂设备。",
+    "devices": [
+      [
+        "MB-DEMO-001",
+        "192.0.2.21",
+        "02:00:00:00:00:21",
+        "2.0.1"
+      ]
+    ]
+  }
+];
+ for(const example of examples.filter(record=>record.mode===mode)){
+  if(records.some(record=>record.id===example.id))continue;
+  if(example.mode==='releases'){
+   const contents='版本 '+example.version+' 操作说明（示例）\n请在测试设备上检查更新，并核对更新后的功能。';
+   example.files=[new File([contents],'更新操作说明（示例）.txt',{type:'text/plain;charset=utf-8'})];
+  }
+  await store(example);
+  records.push(example);
+ }
  }catch(e){message.textContent='无法访问浏览器存储，请检查浏览器设置。';q('#registryAdd').disabled=true;return}
  function store(record){
  return new Promise((resolve,reject)=>{
@@ -75,6 +176,7 @@
  const row=node('tr');
  const cells=release?[x.time,x.type,x.version,x.remind,x.force,x.recorder]:[x.time,x.type,x.purpose,x.devices.length,x.quality+'%',x.returns+' / '+x.replacements,x.inspector];
  cells.forEach(v=>row.append(node('td',String(v).replace('T',v===x.time?' ':'T'))));
+ if(x.id.startsWith('demo-')){const tag=node('span','示例');tag.className='tag tag-offline';row.children[1].append(' ',tag)}
  const actions=node('td');for(const action of [button('详情',()=>details(x)),button('编辑',()=>edit(x))]){action.className='btn-text';actions.append(action)}row.append(actions);tbody.append(row)
  }
  message.textContent=rows.length?'共 '+rows.length+' 条记录':'暂无匹配记录';
