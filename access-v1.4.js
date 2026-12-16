@@ -83,22 +83,37 @@ function selectWard(p,done=repaint){
  selectedDevice=undefined
  done()
 }
+function chooseWard(d,p){
+ if(preview){preview.device=d.id;preview.person=p.id}
+ else{D.app=d.id;D.view[d.id]=p.id;save()}
+ selectedDevice=undefined
+ exit()
+}
 function wardPicker(){
- const d=current()
- if(!d)return devices()
- if(!allowed('users'))return denied()
- const list=members(d),active=person()
- show('切换被看护人',()=>'<div class="deviceSheet wardSheet">'+
-  title('切换被看护人')+hint(d.name)+
-  '<div class="deviceList">'+(list.map(p=>btn(p.name,()=>selectWard(p),'wardRow')).join('')||info('暂无被看护人','请先添加被看护人'))+'</div>'+
-  (!list.length&&admin()?wide('添加被看护人',()=>addPerson(false)):'')+
-  btn('取消',repaint,'wide subtle')+'</div>')
- q('header').parentElement.classList.add('switching')
- q('.deviceList').querySelectorAll('button').forEach((button,i)=>{
-  const p=list[i]
-  button.setAttribute('aria-pressed',String(p===active))
-  button.innerHTML=avatar(p.name)+'<span>'+esc(p.name)+'<small>'+esc(p.phone.slice(0,3)+'****'+p.phone.slice(-4))+'</small></span>'
+ const list=D.devs.filter(d=>members(d).some(p=>allowed('users',p)))
+ show('切换用户',()=>'<div class="deviceSheet wardSheet"><div class="wardHeader">'+btn('管理设备',manageDevices,'wardLink')+'<strong>切换用户</strong>'+btn('关闭',repaint,'wardClose')+'</div>'+
+ '<div class="deviceList">'+(list.map(d=>'<section class="wardGroup"><div class="wardGroupName">'+esc(d.name)+' <span class="role">'+(accountFor(d)==null?'设备管理员':'联系人')+'</span></div>'+
+ members(d).filter(p=>allowed('users',p)).map(p=>btn(p.name,()=>chooseWard(d,p),'wardRow'+(d===current()&&p===person()?' active':''))).join('')+'</section>').join('')||hint('暂无可切换的用户'))+'</div></div>')
+ const layer=document.getElementById('care')
+ layer.classList.add('switching')
+ const people=list.flatMap(d=>members(d).filter(p=>allowed('users',p)))
+ layer.querySelectorAll('.wardRow').forEach((button,i)=>{
+ const p=people[i]
+ button.setAttribute('aria-pressed',String(button.classList.contains('active')))
+ button.setAttribute('aria-label',p.name)
+ button.innerHTML=avatar(p.name)+'<span>'+esc(p.name)+'</span>'
  })
+}
+function manageDevices(){
+ const mine=D.devs.filter(d=>accountFor(d)==null)
+ const watched=D.devs.filter(d=>accountFor(d)!=null&&members(d).some(p=>allowed('devices',p)))
+ const group=(items,edit)=>items.map(d=>'<article class="managedDevice">'+flex('<span class="robotPic"></span>'+info(d.name)+(d===current()?'<span class="role">当前设备</span>':''))+
+ (edit?'<div class="deviceActions">'+btn('编辑名称',()=>rename(d))+btn('移除设备',()=>removeDevice(d),'danger')+'</div>':'')+'</article>').join('')||hint('暂无设备')
+ show('管理设备',()=>title('我管理的设备')+group(mine,true)+title('我看护的设备')+group(watched,false)+
+ ((!preview&&(mine.length||!D.devs.length))?wide('＋ 添加设备',()=>bind()):''),wardPicker)
+ const page=document.getElementById('care')
+ page.classList.add('managedPage')
+ for(const icon of page.querySelectorAll('.robotPic'))icon.style.backgroundImage='url("'+pics[10]+'")'
 }
 function enforceView(n,host){
  if(pad)return

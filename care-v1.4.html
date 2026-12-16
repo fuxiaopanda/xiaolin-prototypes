@@ -108,11 +108,11 @@ function scope(){
  if(pad)return info(person()?.name||'本人','当前登录')
  return flex((allowed('devices')?btn(current()?.name||'绑定设备',()=>devices(caller()),'pill'):'')+(allowed('users')?btn('查看 · '+(person()?.name||'选择用户')+' ⌄',()=>users(caller()),'pill'):'')+hint(roleOf(current())))
 }
-function rename(d){const prev=caller();show('修改设备名称',()=>box(input('name','设备名称',d.name,10))+wide('保存',()=>{if(!value('name'))return err('请输入名称');d.name=value('name');save();devices()}),prev)}
+function rename(d){const prev=caller();show('修改设备名称',()=>box(input('name','设备名称',d.name,10))+wide('保存',()=>{if(!value('name'))return err('请输入名称');d.name=value('name');save();manageDevices()}),prev)}
 function removeDevice(d){confirmIt('移除设备','移除 '+short(d)+' 后将无法接收该设备的紧急呼叫。设备侧名单、面容与记录将清空，个人历史及硬件仍归本人。',()=>{
  members(d).forEach(p=>{p.hw.forEach(s=>instrument(p,s).robot=null);p.dev=null;p.face=false});D.removed.push({...d,def:null});D.devs=D.devs.filter(v=>v!==d)
  for(let k of ['app','pad'])if(D[k]===d.id)D[k]=D.devs[0]?.id||0
- save();devices()},caller())}
+ save();manageDevices()},caller())}
 function bind(resume=false){
  show('扫码绑定设备',()=>box('扫码 · 选择设备编号'+hint('首次绑定成功后，你将成为设备管理员。'))+[...D.removed,...D.devs,{id:Math.max(3,...D.devs.map(d=>d.id),...D.removed.map(d=>d.id))+1}].map(d=>btn(code(d)+'　'+(d.name||'新机器人'),()=>{
  if(D.devs.includes(d))return err('设备已有管理员，请先解除绑定')
@@ -644,12 +644,7 @@ function mount(n,b){
  picker.replaceChildren(name)
  picker.title='切换被看护人'
  picker.setAttribute('aria-label',p?'切换被看护人，当前为'+p.name:'选择被看护人')
- const robot=host.querySelector('button[title="切换小林"]')
- robot.classList.add('robotTarget')
- const caption=document.createElement('span')
- caption.textContent=d?.name||'绑定小林'
- robot.append(caption)
- robot.setAttribute('aria-label',d?'切换小林，当前为'+d.name:'绑定小林')
+ host.querySelector('button[title="切换小林"]')?.remove()
  const card=host.querySelector('button[title="智能硬件管理"]')
  if(card){
   card.classList.add('hardwareCard')

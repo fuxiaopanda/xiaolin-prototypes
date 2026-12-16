@@ -226,3 +226,17 @@ main button.robotTarget span:after{content:"";display:inline-block;width:1.6cqw;
 #care .wardRow small{margin:0;font-size:var(--caption);font-weight:400}
 main .accountRows{position:absolute;inset:0;background-color:var(--surface);background-position:center -54cqw;background-size:100% 216cqw;background-repeat:no-repeat;clip-path:inset(18% 0 12%);pointer-events:none}
 main .accountRows:after{content:"";position:absolute;inset:61.5% 0 0;background:linear-gradient(#f8fbff,var(--surface) 20%,#f8fbff)}
+#care.switching .wardSheet{min-height:47%;max-height:70%;padding-top:4cqw}
+.wardHeader{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;text-align:center}
+#care .wardHeader button{background:transparent;padding:0;font-size:3.7cqw}
+#care .wardClose{justify-self:end}
+.wardGroup+.wardGroup{border-top:1px solid #e8eef6;margin-top:2cqw;padding-top:2cqw}
+.wardGroupName{color:#506887;padding:1.5cqw 2cqw}
+#care .wardRow{width:100%;display:flex;align-items:center;gap:2cqw;text-align:left;background:white}
+#care .wardRow.active{background:#eaf3ff}
+#care .wardRow.active:after{content:"✓";margin-left:auto;color:var(--accent);font-weight:700}
+#care.managedPage{background:linear-gradient(#d4e9ff,#f3f5f7 28%);display:flex;flex-direction:column}
+.managedDevice{background:white;border-radius:4cqw;margin:1.5cqw 0;padding:3cqw}
+.managedDevice .robotPic{display:block;width:15cqw}
+.deviceActions{display:flex;justify-content:center;gap:4cqw;border-top:1px solid #edf1f7;margin-top:2cqw;padding-top:1cqw}
+#care.managedPage>.primary.wide{margin-top:auto}

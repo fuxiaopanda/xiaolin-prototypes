@@ -33,7 +33,7 @@ function healthArtwork(host,id,img){
 function go(n,mode=0){
 Care.close()
 if(mode===2)stack.length=0;else if(!mode&&page&&page!==n)stack.push(page)
-page=n;app.innerHTML='<img alt="智慧林 App 界面" src="'+pics[n]+'"><div id="msg"></div>'
+page=n;app.innerHTML='<img alt="智慧林 App 界面" src="'+pics[n===83?'profileNew':n]+'"><div id="msg"></div>'
 healthArtwork(app,n,app.firstElementChild)
 function b(l,t,w,h,label,k,r=0){
 let el=document.createElement('button');el.title=label;el.setAttribute('aria-label',label);el.style.cssText='left:'+l/2+'%;top:'+t/4.32+'%;width:'+w/2+'%;height:'+h/4.32+'%'
@@ -48,13 +48,10 @@ b(43,269,114,16,'切换功能',second?10:11,1);b(9,300,182,80,'实时监控',12)
 if(n===77)[79,80,81].forEach((k,i)=>b(8,59+i*57,184,51,['系统消息','紧急消息','消息记录'][i],k))
 if(n===80)b(5,150,190,44,'查看详情',17)
 if(n===83){
- const source=app.firstElementChild
- source.style.clipPath='polygon(0 0,100% 0,100% 18%,0 18%,0 88%,100% 88%,100% 100%,0 100%)'
- const settings=document.createElement('div')
- settings.className='accountRows'
- settings.style.backgroundImage='url("'+pics[83]+'")'
- app.insertBefore(settings,source)
- ;[90,96,110,102,84,()=>say('当前已是最新版本')].forEach((k,i)=>b(10,108+i*25.5,180,25,['主动关怀','系统设置','意见反馈','关于我们','语言切换','检查更新'][i],k))}
+ const links=[[90,110,'主动关怀'],[96,138,'系统设置'],[84,166,'语言切换'],[110,228,'意见反馈'],[102,255,'关于我们'],[()=>say('当前已是最新版本'),282,'检查更新']]
+ for(const [target,y,label] of links)b(10,y,180,27,label,target)
+ b(8,36,184,43,'个人资料',96)
+}
 if(n===96){
  // The settings artwork uses a 200 × 432 coordinate system.
  const list=app.firstElementChild.cloneNode()
