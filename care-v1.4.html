@@ -627,7 +627,10 @@ function mount(n,b){
  const id=D.devs.find(d=>d.id===D.setup?.id)?.id||nextRobot()
  pair.className='pair'
  pair.innerHTML='<span>'+qr('app')+'App 下载码</span><span>'+qr('robot',id)+'设备绑定码</span>'
- chip(b,111,60,78,23,'设备管理',hardware);chip(b,67,60,41,23,'用户登录',loginHere)}
+ host.style.height='403cqw'
+ const login=chip(b,10,760,180,36,'切换被看护人登录',loginHere)
+ login.style.cssText+=';font-size:4.4cqw;color:var(--accent);background:#edf4ff;border-radius:3cqw'
+ }
  if(n===138){link('更多记录',()=>show('本人记录',()=>wide('紧急呼救记录',()=>records(true))+btn('日常通话',()=>records(),'wide')+btn('健康监测',()=>health(),'wide')))}
  if(n===89)link('确定保存',()=>{if(p){p.oxygen=94;p.limits={...p.limits,7:'94-100'};save()}stack.pop();back();say(label+' · 保存成功')})
  return
