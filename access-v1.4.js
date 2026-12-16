@@ -42,8 +42,11 @@ function previewAs(c){
 }
 function stopPreview(){preview=null;exit()}
 function selectDevice(d){
- if(preview){preview.device=d.id;preview.person=members(d)[0]?.id}
- else{D.app=d.id;save()}
+ selectedDevice=undefined
+ const people=members(d)
+ const target=people.find(p=>p.id===D.view[d.id])||people.find(p=>p.id===d.def)||people[0]
+ if(preview){preview.device=d.id;preview.person=target?.id}
+ else{D.app=d.id;if(target)D.view[d.id]=target.id;save()}
  exit()
 }
 function devices(){
@@ -51,7 +54,7 @@ function devices(){
  if(!admin()&&current()&&!allowed('devices'))return denied()
  const options=D.devs.filter(d=>accountFor(d)==null||members(d).length)
  let selected=current()
- show('切换设备',()=>'<div class="deviceSheet">'+flex(info('切换设备')+((admin()||!D.devs.length)&&!preview?btn('扫码添加',()=>bind()):''))+
+ show('切换小林',()=>'<div class="deviceSheet">'+flex(info('切换小林')+((admin()||!D.devs.length)&&!preview?btn('扫码添加',()=>bind()):''))+
  '<div class="deviceList">'+options.map(d=>'<div class="deviceOption '+(selected===d?'selected':'')+'" data-device="'+d.id+'"><span class="robotPic"></span>'+btn(d.name,()=>{
  selected=d
  document.querySelectorAll('#care .deviceOption').forEach(el=>{const checked=+el.dataset.device===d.id;el.classList.toggle('selected',checked);el.querySelector('button').setAttribute('aria-pressed',checked)})
@@ -82,10 +85,10 @@ function showRobot(b,d,x,y,w,h){
 }
 function enforceView(n,host){
  if(pad)return
- const rules={'告警记录':'alarms','紧急联系人':'contacts','健康监测':'health','用户管理':'users','智能提醒':'reminders','实时监控':'monitor','主动关怀':'care','紧急消息':'notify','消息记录':'call','来电':'notify','系统消息':'hardware','切换设备':'devices'}
+ const rules={'告警记录':'alarms','紧急联系人':'contacts','健康监测':'health','用户管理':'users','智能提醒':'reminders','实时监控':'monitor','主动关怀':'care','紧急消息':'notify','消息记录':'call','来电':'notify','系统消息':'hardware','智能硬件管理':'hardware','切换小林':'devices'}
  for(const el of host.querySelectorAll('button[title]')){
  const key=el.title==='设备管理'?(n===83?'devices':'hardware'):el.title==='呼叫记录'?'call':rules[el.title]
- if(key&&!allowed(key)){
+ if(key&&!allowed(key)&&!(key==='devices'&&!current())){
  el.onclick=denied;el.setAttribute('aria-disabled','true');el.classList.add('blocked')
  }
  }

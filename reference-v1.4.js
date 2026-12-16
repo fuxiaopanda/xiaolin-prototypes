@@ -62,7 +62,7 @@ function capture(name,known,done,back){
  screen.hit(label,6.4,78.2,87.2,7.2,finish,known?label:'')
 }
 function referenceHeader(el,name,prev){
- const appPages={'用户管理':66,'紧急联系人':26,'设备管理':55,'健康监测':41,'智能提醒':61,'告警记录':15,'呼叫记录':75,'用户信息':69,'体征阈值':70,'联系人详情':38,'添加紧急联系人':29}
+ const appPages={'用户管理':66,'紧急联系人':26,'智能硬件管理':55,'健康监测':41,'智能提醒':61,'告警记录':15,'呼叫记录':75,'用户信息':69,'体征阈值':70,'联系人详情':38,'添加紧急联系人':29}
  const tabletPages={'切换登录用户':82,'紧急联系人':6,'通话聊天':76,'呼叫记录':81,'用户信息':84,'联系人详情':78}
  const id=(pad?tabletPages:appPages)[name]
  if(!id)return
@@ -78,7 +78,8 @@ function referenceHeader(el,name,prev){
    icon.style.backgroundPosition=pad?'10.3% 30.8%':'8.8% 24.32%'
   }
  }
- if(name==='设备管理'&&!pad){
+ if(name==='智能硬件管理'&&!pad){
+  head.classList.add('hardwareHeader')
   for(const icon of el.querySelectorAll('.box .avatar')){
    const kind=icon.nextElementSibling.querySelector('strong').textContent.split(' ')[0]
    const index=['毫米波雷达','血压计','血氧仪','跌倒摄像头','智能手表','蓝牙耳机'].indexOf(kind)
@@ -103,11 +104,11 @@ function referenceHeader(el,name,prev){
   tab.onclick=()=>prev()
   head.append(tab)
  }
- if(!['用户管理','切换登录用户','紧急联系人','设备管理','智能提醒','告警记录','呼叫记录','通话聊天'].includes(name)||el.querySelector('input'))return
+ if(!['用户管理','切换登录用户','紧急联系人','智能硬件管理','智能提醒','告警记录','呼叫记录','通话聊天'].includes(name)||el.querySelector('input'))return
  const row=document.createElement('div')
  row.className='refSearch'
  const search=document.createElement('input');search.type='search'
- search.placeholder='搜索'+({'用户管理':'用户','切换登录用户':'用户','紧急联系人':'联系人','通话聊天':'联系人','设备管理':'设备'}[name]||name)
+ search.placeholder='搜索'+({'用户管理':'用户','切换登录用户':'用户','紧急联系人':'联系人','通话聊天':'联系人','智能硬件管理':'智能硬件'}[name]||name)
  search.setAttribute('aria-label',search.placeholder)
  row.append(search)
  const more=[...el.querySelectorAll('[data-act]')].find(b=>['添加被监护人','＋ 添加','＋ 添加智能硬件','添加提醒'].includes(b.textContent))
