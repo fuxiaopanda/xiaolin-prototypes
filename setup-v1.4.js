@@ -5,7 +5,7 @@ const demoUrl=dest=>{
  else u.pathname=u.pathname.replace(/\/(app|tablet)\/(index.html)?$/, '/'+dest+'/')
  u.hash='login';return u.href
 }
-function jump(dest){parent.location.href=demoUrl(dest)}
+
 function finishSetup(){
  setupPage=null
  if(/^#(step-|login|codes|bind-|download|resume)/.test(parent.location.hash))parent.history.replaceState(null,'','#v1.4')
@@ -46,7 +46,7 @@ function codes(fresh=false){
  show('欢迎使用小林',()=>'<div class="qrLead"><strong>扫码绑定小林</strong>'+hint('下载智慧林 App，登录后扫描设备绑定码。')+'</div><div class="codes">'+card('app')+card('robot')+'</div><div class="readout">设备编号<b>'+code({id})+'</b></div>'+
  wide('下一步',()=>{
  const p=ready&&D.people.find(v=>v.id===D.setup.pid)
- if(!p)return err('请先在智慧林 App 中绑定此设备并添加被监护人。')
+ if(!p)return window.visitStep(6)
  networkStep({id:p.dev,pid:p.id,preview:!ready,number:code({id})},()=>codes(fresh))
  })+
  hint(ready?'已绑定被监护人。':'请在手机端完成绑定。'))
@@ -98,7 +98,7 @@ function handoff(){
  const p=D.people.find(v=>v.id===D.setup?.pid)
  if(!p)return enroll()
  wizard(5,'被监护人已添加',()=>box(info(p.name,p.phone+' · '+(p.face?'已录入人脸':'待录入人脸'))+line('已绑定 '+short(owner(p))))+wide('完成',finishSetup),users)
- parent.describe(5,'被监护人已添加','点击第 6 步转到小林平板，为已绑定的机器人配网。')
+ parent.describe(5,'被监护人已添加','安卓端设置已完成，点击「完成」进入首页。')
 }
 function startSetup(){
  if(!pad)return adminLogin()
@@ -177,7 +177,7 @@ function tabletLogin(session){
 function faceStep(p,session,simulation=null){
  setupPage=8
  const known=simulation??p.face
- parent.describe(8,known?'面容登录':'首次添加面容',(simulation===null?'':'临时预览，不修改账号资料。')+(known?'该账号已绑定面容，无需再次录入。正对镜头，点击「刷脸登录」，验证通过后进入首页。':'该账号尚未绑定面容。点击「开始添加」，正对镜头拍照，录入成功后点击「立即体验」进入首页。下次使用该账号时直接刷脸登录。')+'|查看另一条路径|返回第 7 步，在底部选择另一种示例。')
+ parent.describe(8,known?'面容登录':'首次添加面容',(simulation===null?'':'临时预览，不修改账号资料。')+(known?'该账号已绑定面容，无需再次录入。正对镜头，点击「刷脸登录」，验证通过后进入首页。':'该账号尚未绑定面容。点击「开始添加」，正对镜头拍照，录入成功后点击「立即体验」进入首页。下次使用该账号时直接刷脸登录。')+'|查看另一条路径|返回「手机号登录」，在底部选择另一种示例。')
  const back=()=>tabletLogin(session)
  const done=()=>{ if(p.dev!==session?.id||!session.online)return startSetup()
  if(simulation!==null)return finishSetup()
@@ -189,10 +189,8 @@ function faceStep(p,session,simulation=null){
 window.visitStep=step=>{
  if(pad&&step===8&&setupPage===8)return
  if(pad&&step===8&&setupPage===7)return root.querySelector('.artboard button[aria-label=下一步]')?.click()
- const dest=step<6?'app':'tablet'
- if(pad!==(dest==='tablet')){
-  const u=new URL(demoUrl(dest));u.hash='step-'+step;parent.location.href=u.href;return
- }
+ if(pad&&step<6){close();return codes()}
+ if(!pad&&step>5){close();return adminLogin()}
  if(step<=2)return parent.scanGuide(window.downloadCode(),step)
  close()
  if(step<=4)return step===3?adminLogin():scanRobot()

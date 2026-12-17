@@ -51,8 +51,11 @@ function scanIllustration(code,step){
  return scene
 }
 function scanGuide(code,step){
- followFlow(step,steps[step-1])
+ followFlow(step,data.loginSteps.find(n=>n.step===step).label)
  const dialog=document.getElementById('scanDialog')
+ const next=dialog.querySelector('.openApp')
+ next.textContent=step===1?'下一步 · 安装应用':'进入 App 登录'
+ next.onclick=()=>{dialog.close();document.querySelector('iframe').contentWindow.visitStep(step+1)}
  const stage=document.getElementById('scanStage')
  document.getElementById('scanTitle').textContent=step===2?'下载与安装 · App 外':'扫码下载 · App 外'
  stage.replaceChildren(scanIllustration(code,step))

@@ -1,7 +1,7 @@
 // A step is an existing artboard number or a live page title with its entry control.
 const tabletFlow=data.product==='tablet',pages=tabletFlow?tabletPages:appPages
 const flows=[]
-let group='首次使用',activeFlow,position=0,travel=false
+let group=data.loginName+'端首次使用',activeFlow,position=0,travel=false
 function flow(name,path,hint=''){
  const nodes=path.split('>').map(part=>{
   const [key,control]=part.split('=')
@@ -9,7 +9,7 @@ function flow(name,path,hint=''){
  })
  flows.push({group,name,nodes,hint})
 }
-const onboarding={group,name:'首次使用与登录',nodes:steps.map((label,i)=>({label,step:i+1}))}
+const onboarding={group,name:data.loginName+'端首次使用与登录',nodes:data.loginSteps}
 flows.push(onboarding)
 const homeKey=tabletFlow?'73':'10'
 function branch(prefix,items){
@@ -173,7 +173,7 @@ function drawFlow(message){
  nodes.forEach(({label,step},i)=>{
   const button=document.createElement('button')
   button.innerHTML='<i>'+(i+1)+'</i>'
-  button.append((step?(step<=2?'App 外 · ':step<6?'App · ':'平板 · '):'')+label)
+  button.append(label)
   if(i===position)button.setAttribute('aria-current','step')
   if(i<position)button.className='past'
   button.onclick=()=>navigateFlow(activeFlow,i)
@@ -181,13 +181,13 @@ function drawFlow(message){
  })
  const focus=row.children[position]
  row.scrollLeft=focus.offsetLeft-row.offsetLeft-(row.clientWidth-focus.clientWidth)/2
- $('#flowHint').textContent=message||hint||(activeFlow===onboarding?tips[position]:'点击步骤可预览页面，具体操作在设备内完成。')
+ $('#flowHint').textContent=message||hint||(activeFlow===onboarding?nodes[position].tip:'点击步骤可预览页面，具体操作在设备内完成。')
 }
 function followFlow(step,title){
  if(travel||current!==latest)return
  if(step||title==='扫码绑定小林'){
-  activeFlow=onboarding;position=step?step-1:3
-  drawFlow(step?null:'先用手机扫码下载 App，再扫码绑定小林。')
+  activeFlow=onboarding;position=Math.max(0,onboarding.nodes.findIndex(n=>n.step===step))
+  drawFlow()
   return
  }
 
@@ -212,7 +212,7 @@ function navigateFlow(flow,index){
  if(typeof win.visitStep!=='function')return
  if(flow===onboarding){
   activeFlow=flow;position=index;drawFlow()
-  win.visitStep(index+1);return
+  win.visitStep(flow.nodes[index].step);return
  }
  const prior=activeFlow
  const start=prior===flow&&index===position+1?index:0
@@ -274,7 +274,7 @@ function menuItems(){
    if(key&&f.nodes.some(n=>n.key===key))at=f.nodes.findIndex(n=>n.key===key)
    if(at<0)at=f.nodes.length-1
    if(['联系人视角','多方通话','语音通话','视频通话'].includes(f.name))at=f.nodes.findIndex(n=>['联系人详情','选择通话方式'].includes(n.label))
-   navigateFlow(f,f===onboarding?(tabletFlow?5:0):at)
+   navigateFlow(f,f===onboarding?0:at)
   }
   buttons.append(b)
   if(f===onboarding)f.nodes.forEach(({label},i)=>{

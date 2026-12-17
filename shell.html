@@ -97,8 +97,8 @@ async function render(){
  $('iframe').srcdoc=screen.replace('ASSETS',()=>JSON.stringify(data.pics)).replace('<main','<style>body{background:transparent}</style><main')
 }
 $('nav').onclick=e=>{if(e.target.closest('a'))dismiss()}
-const steps=['扫码下载','安装应用','管理员登录','绑定机器人','添加被监护人','连接无线网络','手机号登录','面容登录或录入']
-const tips=['扫描下载码，进入安装页。','安装完成后打开智慧林 App。','安装前用手机相机扫描平板上的 App 下载码。打开智慧林 App 后，从本页登录管理员账号。','登录后用 App 扫描小林的设备绑定码，核对编号后绑定。','填写姓名和手机号。可提前录入人脸，也可在平板首次登录时录入。','选择无线网络，连接后继续。','使用绑定到这台小林的被监护人手机号登录。','已录入面容的用户刷脸登录，首次使用者按提示拍照录入。']
+
+
 // PAGE_GUIDE
 // FLOW_JS
 function describe(step,title,tip){
@@ -109,7 +109,7 @@ function describe(step,title,tip){
  const heading=document.createElement('strong')
  heading.textContent=title
  const intro=document.createElement('p')
- const [summary,...sections]=(tip||tips[step-1]).split('|')
+ const [summary,...sections]=(tip||data.loginSteps.find(n=>n.step===step)?.tip||title).split('|')
  intro.textContent=summary
  box.append(heading,intro)
  for(let i=0;i<sections.length;i+=2){
@@ -123,7 +123,7 @@ function describe(step,title,tip){
  followFlow(step,title)
  if(step||title==='扫码绑定小林'){
   const link=document.createElement('a')
-  link.className='action';link.style.display='block';link.target='_blank';link.href=guideUrl??=URL.createObjectURL(new Blob([data.flow],{type:'image/svg+xml'}));link.textContent='查看登录流程图 ↗'
+  link.className='action';link.style.display='block';link.target='_blank';link.href=guideUrl??=URL.createObjectURL(new Blob([data.flow],{type:'image/svg+xml'}));link.textContent=data.loginName+'端流程图 ↗'
   $('#flowActions').append(link)
  }
 }
