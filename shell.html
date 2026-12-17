@@ -54,7 +54,7 @@ function scenario(label,run){
  button.onclick=()=>{dismiss();run()}
  $('#details').append(button)
 }
-function render(){
+async function render(){
  dismiss()
  current=data.versions.find(v=>location.hash==='#v'+v.id)||latest
  document.title=nameOfProduct+' · V'+current.id
@@ -62,7 +62,21 @@ function render(){
  $('#product').textContent=nameOfProduct+' · 共 '+data.versions.length+' 个版本'
  $('nav').innerHTML=data.versions.map(v=>'<a aria-current="'+(current===v)+'" href="#v'+v.id+'">'+(v===latest?'<em>最新</em>':'')+'<strong>V'+v.id+'</strong>'+v.title+'<br><time>'+v.date+'</time></a><details '+(current===v?'open':'')+'><summary>更新说明</summary><ul>'+v[data.product].map(t=>'<li>'+t+'</li>').join('')+'</ul></details>').join('')
  describe(0,current.title,'选择页面中的功能继续，底部可查看可点区域。')
- $('iframe').srcdoc=data.screens[current.id].replace('ASSETS',()=>JSON.stringify(data.pics)).replace('<main','<style>body{background:transparent}</style><main')
+ const id=current.id
+ let screen=data.screens[id]
+ if(screen.startsWith('./assets/')){
+  try{
+   const response=await fetch(screen)
+   if(!response.ok)throw Error(response.status)
+   screen=await response.text()
+   data.screens[id]=screen
+  }catch{
+   if(current.id===id)$('iframe').srcdoc='<p>版本加载失败，请刷新后重试。</p>'
+   return
+  }
+ }
+ if(current.id!==id)return
+ $('iframe').srcdoc=screen.replace('ASSETS',()=>JSON.stringify(data.pics)).replace('<main','<style>body{background:transparent}</style><main')
 }
 $('nav').onclick=e=>{if(e.target.closest('a'))dismiss()}
 const steps=['扫码下载','安装应用','管理员登录','绑定机器人','添加被监护人','连接无线网络','手机号登录','面容验证']

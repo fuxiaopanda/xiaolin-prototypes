@@ -240,3 +240,11 @@ main .accountRows:after{content:"";position:absolute;inset:61.5% 0 0;background:
 .managedDevice .robotPic{display:block;width:15cqw}
 .deviceActions{display:flex;justify-content:center;gap:4cqw;border-top:1px solid #edf1f7;margin-top:2cqw;padding-top:1cqw}
 #care.managedPage>.primary.wide{margin-top:auto}
+
+#care.switching .wardSheet{position:relative;padding-top:6.5cqw;min-height:47%;max-height:75%}
+.wardSheet::before{content:"";position:absolute;top:2.5cqw;left:46%;width:8%;height:1cqw;border-radius:8px;background:#dbe4ef}
+#care .wardClose{color:#607792;font-size:6cqw}
+#care .wardRow .wardPortrait{width:9cqw;height:9cqw;border-radius:50%;object-fit:cover;flex:none}
+#care .wardRow.active:after{display:grid;place-items:center;width:6cqw;height:6cqw;border-radius:50%;background:#2583f7;color:#fff;font-size:3.5cqw}
+#care.managedPage .robotPic{height:14cqw;width:17cqw;background-size:contain;background-position:center;background-repeat:no-repeat}
+#care.managedPage>.primary.wide{margin-top:auto;flex:none;width:100%}

@@ -91,17 +91,19 @@ function chooseWard(d,p){
 }
 function wardPicker(){
  const list=D.devs.filter(d=>members(d).some(p=>allowed('users',p)))
- show('切换用户',()=>'<div class="deviceSheet wardSheet"><div class="wardHeader">'+btn('管理设备',manageDevices,'wardLink')+'<strong>切换用户</strong>'+btn('关闭',repaint,'wardClose')+'</div>'+
+ show('切换用户',()=>'<div class="deviceSheet wardSheet"><div class="wardHeader">'+btn('管理设备',manageDevices,'wardLink')+'<strong>切换用户</strong>'+btn('×',repaint,'wardClose')+'</div>'+
  '<div class="deviceList">'+(list.map(d=>'<section class="wardGroup"><div class="wardGroupName">'+esc(d.name)+' <span class="role">'+(accountFor(d)==null?'设备管理员':'联系人')+'</span></div>'+
  members(d).filter(p=>allowed('users',p)).map(p=>btn(p.name,()=>chooseWard(d,p),'wardRow'+(d===current()&&p===person()?' active':''))).join('')+'</section>').join('')||hint('暂无可切换的用户'))+'</div></div>')
  const layer=document.getElementById('care')
  layer.classList.add('switching')
+ layer.querySelector('.wardClose')?.setAttribute('aria-label','关闭')
  const people=list.flatMap(d=>members(d).filter(p=>allowed('users',p)))
  layer.querySelectorAll('.wardRow').forEach((button,i)=>{
  const p=people[i]
  button.setAttribute('aria-pressed',String(button.classList.contains('active')))
  button.setAttribute('aria-label',p.name)
- button.innerHTML=avatar(p.name)+'<span>'+esc(p.name)+'</span>'
+ const portrait=pics['wardFace'+p.id]
+ button.innerHTML=(portrait&&p.id<=3?'<img class="wardPortrait" alt="" src="'+portrait+'">':avatar(p.name))+'<span>'+esc(p.name)+'</span>'
  })
 }
 function manageDevices(){
@@ -113,7 +115,7 @@ function manageDevices(){
  ((!preview&&(mine.length||!D.devs.length))?wide('＋ 添加设备',()=>bind()):''),wardPicker)
  const page=document.getElementById('care')
  page.classList.add('managedPage')
- for(const icon of page.querySelectorAll('.robotPic'))icon.style.backgroundImage='url("'+pics[10]+'")'
+ for(const icon of page.querySelectorAll('.robotPic'))icon.style.backgroundImage='url("'+pics.manageRobot+'")'
 }
 function enforceView(n,host){
  if(pad)return
