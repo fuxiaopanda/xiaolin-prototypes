@@ -127,9 +127,9 @@ function networkStep(session,prev){
 function tabletLogin(session){
  const d=D.devs.find(v=>v.id===session?.id)
  if(!d||!session.online)return startSetup()
- parent.describe(7,'手机号登录')
+
  setupPage=7
- const p=members(d).find(v=>v.id===session.pid)
+ const p=members(d).find(v=>v.id===session.pid)||members(d)[0]
  const a=art('ref33',session.settings?repaint:()=>networkStep(session,()=>codes()))
  a.text('手机号登录',6,18,87,5,'welcome')
  a.text(session.number||code(d),16,54.2,68,6.2,'grey')
@@ -138,29 +138,57 @@ function tabletLogin(session){
  const list=a.place('select',17,69.8,66,6.6)
  list.setAttribute('aria-label','登录账号')
  for(const member of members(d))list.add(new Option(member.name+' · '+member.phone,member.phone,false,member===p))
- list.onchange=()=>phone.value=list.value
+ list.onchange=()=>{phone.value=list.value;phone.oninput()}
  }else{const otp=a.field('验证码','123456',19,70.1,39,6,6);otp.className='grey';otp.id='loginOtp'}
+ let simulation=null
+ const account=()=>members(d).find(v=>v.phone===phone.value.trim())
+ function explain(){
+  const user=account()
+  const known=simulation??user?.face
+  const status=user?(simulation===null?'当前账号':'临时预览')+' · '+user.name+' · '+(known?'已绑定面容':'未绑定面容'):'请输入本机已绑定的手机号'
+  parent.describe(7,'手机号登录','点击「下一步」后，小林核对手机号和验证码，再根据该账号的面容记录自动进入对应页面。')
+  const choices=[true,false].map(bound=>{
+   const target=members(d).find(v=>Boolean(v.face)===bound)
+   return {bound,active:!!user&&Boolean(known)===bound,preview:!target,select(){
+    const selected=target||user||p
+    if(!selected)return
+    phone.value=selected.phone
+    const list=a.layer.querySelector('select')
+    if(list)list.value=phone.value
+    simulation=target?null:bound
+    explain()
+   }}
+  })
+  parent.loginPaths(status,choices)
+ }
+ phone.oninput=()=>{simulation=null;explain()}
+ explain()
  a.text('✓',18.5,90.8,5,3,'check')
  const step=a.hit('下一步',15,80.9,70,7.2,null,'下一步')
  const back=a.hit('返回上级',85,4,15,11,session.settings?repaint:()=>networkStep(session,()=>codes()),'‹')
  back.style.cssText+=';background:#eaf3ff;color:#142b50;top:5%;height:8%;width:11%'
  step.onclick=()=>{
  if(!session.settings&&a.layer.querySelector('#loginOtp').value!=='123456')return a.text('验证码错误',4,89,92,6,'warn')
- const who=members(d).find(v=>v.phone===phone.value.trim())
+ const who=account()
  if(!who)return a.text('该手机号未绑定此小林，请核对后重新输入。',4,89,92,6,'warn')
- a.layer.remove();faceStep(who,session)
+ a.layer.remove();faceStep(who,session,simulation)
  }
 }
-function faceStep(p,session){
- parent.describe(8,p.face?'刷脸登录':'录入面容')
+function faceStep(p,session,simulation=null){
+ setupPage=8
+ const known=simulation??p.face
+ parent.describe(8,known?'面容登录':'首次添加面容',(simulation===null?'':'临时预览，不修改账号资料。')+(known?'该账号已绑定面容，无需再次录入。正对镜头，点击「刷脸登录」，验证通过后进入首页。':'该账号尚未绑定面容。点击「开始添加」，正对镜头拍照，录入成功后点击「立即体验」进入首页。下次使用该账号时直接刷脸登录。')+'|查看另一条路径|返回第 7 步，在页面说明中选择另一种示例。')
  const back=()=>tabletLogin(session)
  const done=()=>{ if(p.dev!==session?.id||!session.online)return startSetup()
+ if(simulation!==null)return finishSetup()
  p.face=true;D.pad=p.dev;D.login[p.dev]=p.id;if(!session.preview){session.pid=p.id;session.completed=true;D.setup=session}save();finishSetup();say('登录成功 · '+p.name)
  }
- if(p.face)capture(p.name,true,done,back)
+ if(known)capture(p.name,true,done,back)
  else addFace(p.name,done,back)
 }
 window.visitStep=step=>{
+ if(pad&&step===8&&setupPage===8)return
+ if(pad&&step===8&&setupPage===7)return root.querySelector('.artboard button[aria-label=下一步]')?.click()
  const dest=step<6?'app':'tablet'
  if(pad!==(dest==='tablet')){
   const u=new URL(demoUrl(dest));u.hash='step-'+step;parent.location.href=u.href;return
