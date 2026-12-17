@@ -108,7 +108,12 @@ function scope(){
  if(pad)return info(person()?.name||'本人','当前登录')
  return flex((allowed('devices')?btn(current()?.name||'绑定设备',()=>devices(caller()),'pill'):'')+(allowed('users')?btn('查看 · '+(person()?.name||'选择用户')+' ⌄',()=>users(caller()),'pill'):'')+hint(roleOf(current())))
 }
-function rename(d){const prev=caller();show('修改设备名称',()=>box(input('name','设备名称',d.name,10))+wide('保存',()=>{if(!value('name'))return err('请输入名称');d.name=value('name');save();manageDevices()}),prev)}
+function samplePhone(){
+ let n=13900001000
+ while([...D.contacts,...D.people].some(x=>x.phone===String(n)))n++
+ return String(n)
+}
+function rename(d){const prev=caller();show('修改设备名称',()=>box(input('name','设备名称',d.name,10))+wide('保存',()=>{d.name=value('name')||d.name;save();manageDevices()}),prev)}
 function removeDevice(d){confirmIt('移除设备','移除 '+short(d)+' 后将无法接收该设备的紧急呼叫。设备侧名单、面容与记录将清空，个人历史及硬件仍归本人。',()=>{
  members(d).forEach(p=>{p.hw.forEach(s=>instrument(p,s).robot=null);p.dev=null;p.face=false});D.removed.push({...d,def:null});D.devs=D.devs.filter(v=>v!==d)
  for(let k of ['app','pad'])if(D[k]===d.id)D[k]=D.devs[0]?.id||0
@@ -133,7 +138,7 @@ function addPerson(resume,setup=false,phoneHint=''){
  const display=setup?(name,body)=>wizard(5,name,body,()=>devices()):show
  display('添加被监护人',()=>box(input('name','姓名',setup?'林奶奶':'',8)+input('phone','手机号',phoneHint,11)+hint('未注册的手机号将自动注册。')+line(info('人脸信息 · 可选','跳过后，将在平板首次登录时引导录入。')+'<span id="faceOption">'+btn(face?'已录入 · 取消录入':'录入人脸',()=>{const set=on=>{face=on;q('#faceOption button').textContent=face?'已录入 · 取消录入':'录入人脸'}
  if(face)set(false);else addFace(value('name')||'被监护人',()=>set(true))},'wide')+'</span>'))+wide('保存并绑定',()=>{
- const name=value('name'),phone=value('phone');if(!name||!/^1\d{10}$/.test(phone))return err('请填写姓名及 11 位手机号')
+ const name=value('name')||(pad?'':'被监护人'+(D.people.length+1)),phone=!pad&&!/^1\d{10}$/.test(value('phone'))?samplePhone():value('phone');if(!name||!/^1\d{10}$/.test(phone))return err('请填写姓名及 11 位手机号')
  let p=D.people.find(p=>p.phone===phone)
  if(p?.dev)return err('已绑定 '+owner(p).name+'，请先解绑')
  if(!p){p=newPerson(Date.now(),name,null,phone);D.people.push(p)}
@@ -365,6 +370,7 @@ function editContact(old,prev=caller()){
  box('<strong>关联被监护人</strong>'+people.map(x=>'<label><input class="association" type="checkbox" value="'+x.id+'" '+((old?x.contacts.includes(old.id):x===p)?'checked':'')+'>'+short(x)+' · '+short(owner(x))+'</label><div class="permissionSlot"></div>').join(''))+
  wide('保存联系人',()=>{
  let phone=value('phone'),name=value('name'),style=value('style'),word=value('word')
+ if(!pad)phone=old?.phone||(/^1[3-9]\d{9}$/.test(phone)?phone:samplePhone())
  let c=D.contacts.find(a=>a.phone===phone),elder=D.people.find(x=>x.phone===phone&&x.dev)
  if(!/^1[3-9]\d{9}$/.test(phone))return err('请输入正确的手机号')
  if(!old&&c&&p.contacts.includes(c.id))return err('该手机号已在联系人列表中')
@@ -372,6 +378,7 @@ function editContact(old,prev=caller()){
  let picked=[...document.querySelectorAll('#care .association:checked')].map(e=>+e.value)
  if(picked.includes(elder?.id))return err('不能将本人设为自己的联系人')
  if(!old&&!picked.length)return err('请勾选关联老人')
+ if(!pad&&!name&&!c&&!elder)name='家人'+(D.contacts.length+1)
  if(!name&&!c&&!elder)return err('请填写昵称')
  const grants=new Map([...document.querySelectorAll('#care .grants')].map(g=>[+g.dataset.person,Object.fromEntries([...g.querySelectorAll('[data-key]')].map(el=>[el.dataset.key,el.checked]))]))
  const apply=()=>{
@@ -431,6 +438,7 @@ function hardwareForm(type,p=person(),prev=hardware,done=hardware){
  show('添加智能硬件',()=>box((pad?info(p.name,current().name):'')+line('<label>设备类型<select id="kind">'+Object.keys(kinds).map(k=>'<option '+(k===type?'selected':'')+'>'+k+'</option>').join('')+'</select></label>')+input('sn','设备编号','S'+i,20)+hint(pad?'请将设备放在小林附近，添加时会同时连接。':'绑定后，请在小林的设备管理中连接。'))+
  wide(pad?'添加并连接':'绑定设备',()=>{
  let sn=value('sn').toUpperCase()
+ if(!pad&&!/^[A-Z0-9-]{1,20}$/.test(sn))sn='XL-'+Date.now()
  if(!/^[A-Z0-9-]{1,20}$/.test(sn)||used(sn))return err('请填写未绑定的设备编号，可用字母、数字和短横线')
  const s=value('kind')+' '+sn
  p.hw.push(s);instrument(p,s).robot=pad?p.dev:null;save();done()
@@ -582,7 +590,7 @@ function reminders(){
  show('智能提醒',()=>scope()+(tasks.map((t,i)=>box(flex(info(t.name,'每天 '+t.time)+btn(t.on?'已开启':'已关闭',()=>{t.on=!t.on;save();reminders()},t.on?'primary':'')+btn('编辑',()=>edit(i))))).join('')||box('暂无提醒'))+wide('添加提醒',()=>edit(tasks.length)))
  function edit(i){
  const t=tasks[i]
- show('智能提醒',()=>box(input('task','提醒内容',t?.name||'')+'<label>每天提醒时间<input type="time" id="time" value="'+(t?.time||'08:00')+'"></label>')+wide('保存',()=>{if(!value('task')||!value('time'))return err('请填写内容与时间');tasks[i]={...t,name:value('task'),time:value('time'),on:t?.on??true};save();reminders()})+(t?btn('删除提醒',()=>{tasks.splice(i,1);save();reminders()},'wide danger'):''),reminders)
+ show('智能提醒',()=>box(input('task','提醒内容',t?.name||'')+'<label>每天提醒时间<input type="time" id="time" value="'+(t?.time||'08:00')+'"></label>')+wide('保存',()=>{if(pad&&(!value('task')||!value('time')))return err('请填写内容与时间');tasks[i]={...t,name:value('task')||'喝水提醒',time:value('time')||'08:00',on:t?.on??true};save();reminders()})+(t?btn('删除提醒',()=>{tasks.splice(i,1);save();reminders()},'wide danger'):''),reminders)
  parent.describe(0,t?'编辑提醒':'添加提醒','填写提醒事项并设置每天的提醒时间，保存后可在列表中开启或暂停。')
  }
 }

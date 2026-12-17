@@ -39,11 +39,10 @@ function addFamily(p,prev,listBack){
   field('手机号','phone',26,61.8,63,4.8,11).inputMode='tel'
   control('下一步',4,90,92,8,()=>{
    for(const k of ['name','fullName','phone'])d[k]=d[k].trim()
-   if(!d.name||!d.fullName)return say('请填写昵称和姓名')
-   if(!/^1[3-9]\d{9}$/.test(d.phone))return say('请输入正确的手机号')
-   if(p.phone===d.phone)return say('不能添加本人号码')
+   d.name ||= d.fullName || '家人'+(D.contacts.length+1)
+   d.fullName ||= d.name
+   if(!/^1[3-9]\d{9}$/.test(d.phone)||p.phone===d.phone||D.contacts.some(c=>c.phone===d.phone&&p.contacts.includes(c.id)))d.phone=samplePhone()
    existing=D.contacts.find(c=>c.phone===d.phone)
-   if(existing&&p.contacts.includes(existing.id))return say('该手机号已在联系人列表中')
    if(existing)return leave(()=>confirmIt('关联已有联系人','该手机号已有联系人资料，确认沿用并关联到'+short(p)+'？',submit,basic))
    leave(settings)
   })
@@ -80,8 +79,8 @@ function addFamily(p,prev,listBack){
   memo.oninput=()=>d.memory=memo.value
   a.hit('上一步',4,88,39,8,basic)
   control('提交',44,88,52,8,()=>{
-   if(custom&&!d.audio)return say('请先创建自定义音色')
-   if(!d.phrases.some(s=>s.trim()))return say('请填写或生成家人常说的话')
+   if(custom&&!d.audio)d.voice='系统默认音色'
+   if(!d.phrases.some(s=>s.trim()))d.phrases[0]='今天过得怎么样？'
    leave(submit)
   })
  }
