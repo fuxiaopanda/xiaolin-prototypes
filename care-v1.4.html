@@ -716,10 +716,16 @@ function mount(n,b){
  }
  if(n===63){link('紧急联系人',contacts);link('通话聊天',calls);link('用户管理',()=>p?profile(p):users())}
  if(n===52){
- const pair=b(0,646,200,106,'下载 App · 设备绑定码',()=>codes())
- const id=D.devs.find(d=>d.id===D.setup?.id)?.id||nextRobot()
- pair.className='pair'
- pair.innerHTML='<span>'+qr('app')+'App 下载码</span><span>'+qr('robot',id)+'设备绑定码</span>'
+ const device=d||{id:nextRobot()}
+ ;['App 下载码','设备绑定码'].forEach((label,i)=>{
+  const image=qr(i?'robot':'app',device.id)
+  const pair=b(i*100,646,100,106,label,()=>{
+   pair.scrollIntoView({block:'center'})
+   show(label,()=>'<div class="qrLead"><strong>'+esc(i?code(device):'智慧林 App')+'</strong></div>'+image+wide('返回设置',repaint),repaint)
+  })
+  pair.className='pair'
+  pair.innerHTML='<span>'+image+label+'</span>'
+ })
  host.style.height='403cqw'
  const login=chip(b,10,760,180,36,'切换被看护人登录',loginHere)
  login.style.cssText+=';font-size:4.4cqw;color:var(--accent);background:#edf4ff;border-radius:3cqw'
