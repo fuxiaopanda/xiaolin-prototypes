@@ -633,7 +633,7 @@ function homeCall(){
 function calls(prev=caller('通话聊天')){
  if(!allowed('call'))return denied()
  const p=person();if(!p)return users()
- show('通话聊天',()=>scope()+title('选择联系人')+((allowed('contacts')?eligible(p):[{name:p.name,phone:'当前被看护人'}]).map(c=>box(flex(avatar(c.name)+info(c.name,c.phone)+btn('呼叫',()=>dial(c))))).join('')||box('暂无已通过的联系人'))+btn('呼叫记录',()=>records(),'wide')+btn('紧急呼叫',emergency,'wide')+(pad?btn('管理本人联系人',()=>contacts(false,caller()),'wide'):''),prev)
+ show('通话聊天',()=>scope()+title('选择联系人')+((allowed('contacts')?eligible(p):[{name:p.name,phone:'当前被看护人'}]).map(c=>box(flex(avatar(c.name)+info(c.name,c.phone)+btn('呼叫',()=>dial(c))))).join('')||box('暂无已通过的联系人'))+btn('呼叫记录',()=>records(),'wide')+btn('紧急呼叫',emergency,'wide')+(pad?btn('切换对话角色',persona,'wide')+btn('管理本人联系人',()=>contacts(false,caller()),'wide'):''),prev)
 }
 function dial(c){
  const prev=caller()
@@ -705,12 +705,7 @@ function mount(n,b){
  const host=pad?sheet:app,link=(t,f,l)=>bindButton(host,t,f,l)
  if(pad){
  if([73,74,273,61,62].includes(n)){
- const strip=document.createElement('div')
- strip.style.cssText='position:absolute;pointer-events:none;left:0;top:3%;width:85%;height:11%;background:linear-gradient(100deg,#f6faf6,#e8eff7 65%,transparent);mask-image:linear-gradient(transparent,#000 22%,#000 80%,transparent)'
- host.append(strip)
-
- chip(b,6,15,66,23,(contact(D.persona[p?.id])?.name||'小林原声')+' ⌄',persona)
- let sos=chip(b,78,15,37,23,'SOS',emergency);sos.style.color='#dc3444'
+ if(n===61||n===62){const ring=document.createElement('div');ring.style.cssText='position:absolute;left:27%;top:16.5%;width:46%;aspect-ratio:1;border-radius:50%;box-shadow:0 0 5cqw #408fff,0 0 0 .6cqw #409eff;pointer-events:none';host.append(ring)}
  link('呼叫记录',()=>records());link('记录查询',()=>{if(!p)return users();go(138)})
  if(n===273){link('舌诊',()=>tongue());link('互联网医院',()=>show('互联网医院',()=>box('互联网医院服务入口')+wide('舌诊',()=>tongue())))}
  }
@@ -721,7 +716,7 @@ function mount(n,b){
   const image=qr(i?'robot':'app',device.id)
   const pair=b(i*100,646,100,106,label,()=>{
    pair.scrollIntoView({block:'center'})
-   show(label,()=>'<div class="qrLead"><strong>'+esc(i?code(device):'智慧林 App')+'</strong></div>'+image+wide('返回设置',repaint),repaint)
+   show(label,()=>'<div class="qrLead"><strong>'+esc(i?code(device):'小林智伴 App')+'</strong></div>'+image+wide('返回设置',repaint),repaint)
   })
   pair.className='pair'
   pair.innerHTML='<span>'+image+label+'</span>'

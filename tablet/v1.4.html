@@ -237,7 +237,7 @@ function go(n,replace=false){
 Care.close()
  clearTimeout(delay);closePanel();$('#toast').textContent=''
  if(page&&!replace)stack.push([page,view.scrollTop])
- page=n;const [height,src]=pics[({73:271,74:272,61:259,62:260,63:261,86:285,87:286,88:287,89:288})[n]||n]
+ page=n;const [height,src]=pics[({73:'family67',74:'family68',273:'family69',61:'family67',62:'family68',63:261,86:285,87:286,88:287,89:288})[n]||n]
  sheet.style.height=height/2+'cqw';sheet.innerHTML='<img alt="小林机器人平板" src="'+src+'">';view.scrollTop=0
  $('#flip').textContent=n===273?'第一屏 ›':'下一屏 ›'
  function b(x,y,w,h,name,k,swap=false){
@@ -251,8 +251,8 @@ Care.close()
  let second=n===74||n===62,awake=n<70
  b(168,10,30,33,'设置',52)
  b(43,44,114,awake?123:112,'语音唤醒',awake?voiceAssistant:second?62:61)
- ;(n===273?[136,208]:second?[147,152,161,164,112,167]:[63,136,138,142,144,145]).forEach((k,i)=>b(6+i%3*64,(awake?179:172)+Math.floor(i/3)*63,59,57,(n===273?['互联网医院','舌诊']:second?['呼叫记录','任务大厅','做饭教程','老年化游戏','生活小妙招','照片']:['智能陪护','可信知识','记录查询','阿尔法音乐','戏曲','新闻助手'])[i],k))
- b(57,awake?303:294,86,16,'切换首页',()=>flip())
+ ;(n===273?[136,208]:second?[147,152,161,164,112,167]:[63,136,138,142,144,145]).forEach((k,i)=>b(6+i%3*64,172+Math.floor(i/3)*63,59,57,(n===273?['互联网医院','舌诊']:second?['呼叫记录','任务大厅','做饭教程','老年化游戏','生活小妙招','照片']:['智能陪护','可信知识','记录查询','阿尔法音乐','戏曲','新闻助手'])[i],k))
+ b(57,294,86,16,'切换首页',()=>flip())
  }else if(n!==149&&n!==150&&n!==89)b(0,6,31, height>360?42:32,'返回',back)
  if(n===63){b(6,36,188,112,'语音助手',voiceAssistant);[65,6,80,83,95,()=>{film=-1;role=-1;filter=0;photo=false;go(104)},119].forEach((k,i)=>b(7+i%2*96,164+Math.floor(i/2)*37,88,34,['智能提醒','紧急联系人','通话聊天','用户管理','图片生成','视频代入','生成音乐'][i],k))}
  extras(n,b,sw)

@@ -37,7 +37,7 @@
 <dialog id="scanDialog" aria-labelledby="scanTitle">
  <h2 id="scanTitle">安装前引导</h2>
  <div id="scanStage"></div>
- <p>用手机相机扫描小林平板上的「App 下载码」，在手机浏览器中下载并安装智慧林 App。打开 App 登录后，再扫描设备绑定码。</p>
+ <p>用手机相机扫描小林平板上的「App 下载码」，在手机浏览器中下载并安装小林智伴 App。打开 App 登录后，再扫描设备绑定码。</p>
  <button class="openApp" onclick="this.closest('dialog').close();document.querySelector('iframe').contentWindow.visitStep(3)">进入 App 登录</button>
  <button onclick="this.closest('dialog').close()">关闭</button>
 </dialog>
@@ -46,8 +46,8 @@ function scanIllustration(code,step){
  const scene=document.createElement('div')
  scene.className='scanScene'+(step===2?' installOnly':'')
  scene.setAttribute('role','img')
- scene.setAttribute('aria-label','手机相机扫描小林平板上的 App 下载码，随后在手机上安装智慧林 App')
- scene.innerHTML='<div class="scanTablet">小林平板'+code+'App 下载码</div><div class="scanCamera">手机相机'+code+'<div class="scanInstall">智慧林 App<i></i><span></span></div></div>'
+ scene.setAttribute('aria-label','手机相机扫描小林平板上的 App 下载码，随后在手机上安装小林智伴 App')
+ scene.innerHTML='<div class="scanTablet">小林平板'+code+'App 下载码</div><div class="scanCamera">手机相机'+code+'<div class="scanInstall">小林智伴 App<i></i><span></span></div></div>'
  return scene
 }
 function scanGuide(code,step){

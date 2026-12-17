@@ -11,7 +11,8 @@ function codes(fresh=false){
  const bound=!fresh&&D.devs.find(v=>v.id===D.setup?.id)
  const id=bound?bound.id:nextRobot()
  const ready=bound&&members(bound).find(v=>v.id===D.setup.pid)
- const a=loginBoard(27,0,'扫码绑定小林','先扫描左侧下载码安装智慧林 App，再在 App 内扫描右侧设备绑定码并添加被监护人。完成后点击下一步配网。演示可直接继续。')
+ const a=loginBoard(27,0,'扫码绑定小林','先扫描左侧下载码安装小林智伴 App，再在 App 内扫描右侧设备绑定码并添加被监护人。完成后点击下一步配网。演示可直接继续。')
+ a.text('下载小林智伴 App，登录后扫描\n设备绑定码。',6.8,20.6,56,7.8).style.cssText+=';white-space:pre-line;border-radius:0;justify-content:flex-start;background:linear-gradient(90deg,#ebf7ff,#e0f1ff);font-size:3.65cqw;line-height:1.5;color:#425671'
  for(const [i,k] of ['app','robot'].entries()){
   const label=i?'设备绑定码':'App 下载码'
   const el=a.hit(label,4+i*48,40,44,25,()=>{
@@ -80,6 +81,7 @@ function tabletLogin(session,mode=7,simulation=null){
  const a=loginBoard(face?32:31,mode,face?'面容 ID 登录':'手机号登录',face?
  '点击「面容 ID 登录」直接识别，无需短信验证码。识别成功进入首页，可取消识别。未录入或未匹配时可改用手机号。':
  '使用被监护人的手机号与短信验证码登录。已录入面容的账号直接进入首页，无需再刷脸。未录入时，登录后可选择取消或去录入。',back)
+ a.text('欢迎使用小林智伴',10,35,80,5).style.cssText+=';justify-content:center;background:linear-gradient(90deg,#f8faf4,#edf1f4,#e6eaf7);font-size:4.7cqw;font-weight:bold'
  const reopen=(tab=mode)=>tabletLogin({...session,pid:user.id},tab,simulation)
  a.text('当前设备号：'+(session.number||code(d)),11,40.3,78,5,'note').style.cssText+=';background:#eff3fa;font-size:3.6cqw'
  a.hit('手机号登录',7,46,42,9,()=>reopen(7))

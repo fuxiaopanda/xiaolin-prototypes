@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>智慧林机器人 · App 体验</title>
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>小林智伴 · App 体验</title>
 <style>
 body{margin:0;height:100dvh;display:grid;place-content:center;justify-items:center;background:radial-gradient(ellipse at top,#d6eaff,#f6f8fc);font:14px "Microsoft YaHei",sans-serif;color:#29405d}
 main{width:min(100vw,430px,calc((100dvh - 90px)*.463));aspect-ratio:200/432;position:relative;overflow:hidden;border-radius:34px;box-shadow:0 0 0 6px #162236,0 20px 60px #21446d40;touch-action:pan-y;background:white}
@@ -33,7 +33,7 @@ function healthArtwork(host,id,img){
 function go(n,mode=0){
 Care.close()
 if(mode===2)stack.length=0;else if(!mode&&page&&page!==n)stack.push(page)
-page=n;app.innerHTML='<img alt="智慧林 App 界面" src="'+pics[n===83?'profileNew':n]+'"><div id="msg"></div>'
+page=n;app.innerHTML='<img alt="小林智伴 App 界面" src="'+pics[n===83?'profileNew':n]+'"><div id="msg"></div>'
 healthArtwork(app,n,app.firstElementChild)
 function b(l,t,w,h,label,k,r=0){
 let el=document.createElement('button');el.title=label;el.setAttribute('aria-label',label);el.style.cssText='left:'+l/2+'%;top:'+t/4.32+'%;width:'+w/2+'%;height:'+h/4.32+'%'
