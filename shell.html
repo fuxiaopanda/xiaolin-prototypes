@@ -47,6 +47,8 @@ function captureNotes(){
  return ()=>{$('#flowActions').replaceChildren(...actions);[activeFlow,position]=saved;drawFlow();notes.replaceChildren(...nodes);$('#notes').scrollTop=y}
 }
 function loginPaths(status,choices){
+ $('#details .loginPaths')?.remove()
+ $('#flowActions').querySelectorAll('[aria-pressed]').forEach(b=>b.remove())
  const group=document.createElement('section')
  group.className='loginPaths'
  const label=document.createElement('b')
@@ -55,13 +57,13 @@ function loginPaths(status,choices){
  for(const {bound,active,preview,select} of choices){
   const button=document.createElement('button')
   button.setAttribute('aria-pressed',String(active))
-  button.textContent=bound?'已绑定面容':'未绑定面容'
+  button.textContent=bound?'已录入面容':'未录入面容'
   button.title=preview?'临时预览，不修改账号资料':'切换至对应账号'
   button.onclick=()=>{dismiss();select()}
   $('#flowActions').append(button)
  }
  const help=document.createElement('p')
- help.textContent='已绑定面容的账号直接刷脸登录。未绑定的账号先添加面容并拍照，录入成功后进入首页。可在底部切换示例，临时预览不会修改账号资料。'
+ help.textContent='底部可选择账号示例。临时预览不会修改账号资料。短信验证和人脸识别仅作演示。'
  group.append(help)
  $('#details').append(group)
 }

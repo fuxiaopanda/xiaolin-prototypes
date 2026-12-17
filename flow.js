@@ -11,6 +11,17 @@ function flow(name,path,hint=''){
 }
 const onboarding={group,name:data.loginName+'端首次使用与登录',nodes:data.loginSteps}
 flows.push(onboarding)
+const faceLogin={group,name:'面容 ID 登录',nodes:[...data.loginSteps.slice(0,2),
+ {step:8,label:'面容 ID 登录',tip:'无需手机验证码，点击面容 ID 登录。'},
+ {step:9,label:'识别面容',tip:'识别成功进入首页，未匹配时可使用手机号。'}]}
+const phoneOnly={...onboarding,nodes:onboarding.nodes.slice(0,3)}
+function phoneBranch(known){
+ if(travel||!tabletFlow)return
+ activeFlow=known?phoneOnly:onboarding
+ position=2
+ drawFlow(known?'验证码登录后直接进入首页，无需刷脸。':'登录后可跳过面容录入，直接进入首页。')
+}
+if(tabletFlow)flows.push(faceLogin)
 const homeKey=tabletFlow?'73':'10'
 function branch(prefix,items){
  for(const [name,path,hint] of items)flow(name,prefix+'>'+path,hint)
@@ -56,7 +67,7 @@ if(!tabletFlow){
  group='平板首页与设置'
  branch('73',[
  ['扫码绑定小林','52>扫码绑定小林=下载 App · 设备绑定码','点击下载码或设备绑定码放大查看。'],
- ['切换登录用户','52>手机号登录=切换被看护人登录','选择当前设备的被看护人，核对面容后登录。'],
+ ['切换登录用户','52>手机号登录=切换被看护人登录','可使用手机号和验证码，或直接使用面容 ID 登录。'],
  ['切换对话角色','切换对话角色=.careChip','选择联系人音色或恢复小林原声。'],
  ['语音唤醒与指令','61>语音指令=语音唤醒'],['设置','52'],['无线网络','52>29'],['界面语言','52>49'],['版本与更新','52>版本与更新'],
  ...['音量','跌倒检测','人脸追踪','AI水印'].map(x=>[x,'52>'+x,'在平板设置内调整'+x+'。']),
@@ -165,7 +176,8 @@ function drawFlow(message){
  $('#flowTitle').textContent=name
  $('#flowCount').textContent=(position+1)+' / '+nodes.length
  $('#flowPrev').disabled=!position
- $('#flowNext').disabled=position===nodes.length-1
+ $('#flowNext').disabled=position===nodes.length-1&&activeFlow!==phoneOnly
+ $('#flowNext').textContent=activeFlow===phoneOnly?'登录':'下一步'
  const bar=$('#flowBar')
  bar.max=nodes.length;bar.value=position+1
  const row=$('#flowSteps')
@@ -181,12 +193,12 @@ function drawFlow(message){
  })
  const focus=row.children[position]
  row.scrollLeft=focus.offsetLeft-row.offsetLeft-(row.clientWidth-focus.clientWidth)/2
- $('#flowHint').textContent=message||hint||(activeFlow===onboarding?nodes[position].tip:'点击步骤可预览页面，具体操作在设备内完成。')
+ $('#flowHint').textContent=message||hint||(nodes[position].tip?nodes[position].tip:'点击步骤可预览页面，具体操作在设备内完成。')
 }
 function followFlow(step,title){
  if(travel||current!==latest)return
  if(step||title==='扫码绑定小林'){
-  activeFlow=onboarding;position=Math.max(0,onboarding.nodes.findIndex(n=>n.step===step))
+  activeFlow=step===8||step===9?faceLogin:onboarding;position=Math.max(0,activeFlow.nodes.findIndex(n=>n.step===step))
   drawFlow()
   return
  }
@@ -210,7 +222,7 @@ function navigateFlow(flow,index){
  const win=$('iframe').contentWindow
  hideMenu();dismiss()
  if(typeof win.visitStep!=='function')return
- if(flow===onboarding){
+ if(flow===onboarding||flow===faceLogin||flow===phoneOnly){
   activeFlow=flow;position=index;drawFlow()
   win.visitStep(flow.nodes[index].step);return
  }
@@ -277,11 +289,12 @@ function menuItems(){
    navigateFlow(f,f===onboarding?0:at)
   }
   buttons.append(b)
-  if(f===onboarding)f.nodes.forEach(({label},i)=>{
+  if(f===onboarding||f===faceLogin)f.nodes.forEach(({label},i)=>{
+   if(f===faceLogin&&i<2)return
    if(query&&!f.name.includes(query)&&!label.includes(query))return
    const jump=document.createElement('button')
    jump.textContent=(i+1)+' · '+label
-   jump.onclick=()=>navigateFlow(onboarding,i)
+   jump.onclick=()=>navigateFlow(f,i)
    buttons.append(jump)
   })
  }
@@ -302,7 +315,17 @@ $('#flowPick').onclick=()=>{
 $('.flowHead input').oninput=menuItems
 $('#flowClose').onclick=hideMenu
 $('#flowPrev').onclick=()=>navigateFlow(activeFlow,position-1)
-$('#flowNext').onclick=()=>navigateFlow(activeFlow,position+1)
+$('#flowNext').onclick=()=>{
+ const doc=$('iframe').contentDocument
+ const layer=doc.querySelector('[data-login-step]')
+ const step=activeFlow.nodes[position]?.step
+ if(tabletFlow&&layer&&Number(layer.dataset.loginStep)===step){
+  const label={0:'下一步',6:'下一步',7:'登录',8:'开始面容 ID 登录',10:'去录入',11:'开始添加',12:'拍照'}[step]
+  const next=layer.querySelector('button[aria-label="'+label+'"]')
+  if(next){next.click();return}
+ }
+ navigateFlow(activeFlow,position+1)
+}
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#dock'))hideMenu()})
 document.addEventListener('keydown',e=>{if(e.key==='Escape')hideMenu()})
 $('iframe').addEventListener('load',()=>{$('iframe').contentDocument?.addEventListener('pointerdown',hideMenu,true)})
