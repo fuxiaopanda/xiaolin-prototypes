@@ -277,6 +277,66 @@ function contacts(other=false,prev=repaint){
  if(!current())return devices()
  if(!p)return users()
  const list=other===true?p.contacts.map(contact).filter(c=>c.status!=='已通过'):eligible(p)
+ if(!pad){
+  show('紧急联系人',()=>flex(btn('已通过',()=>contacts(false,prev),other?'':'primary')+btn('其他状态',()=>contacts(true,prev),other?'primary':'')+(write()?btn('＋ 添加',()=>startContact(prev)):''))+
+   (other?'':hint('从上到下依次呼叫'))+
+   (list.map((c,i)=>box('<button class="contactInfo" data-act="'+(actions.push(()=>detail(c))-1)+'">'+
+    (c.photo?'<img class="avatar" src="'+esc(c.photo)+'" alt="">':avatar(c.name))+
+    '<span>'+esc(c.name)+'<small>'+esc(c.phone)+'</small></span></button>'+
+    (other?'<span class="status">'+esc(c.status)+'</span>':write()?btn('☰',null,'grip'):''),'contactItem')).join('')||box('暂无联系人')),prev)
+  const el=document.getElementById('care')
+  el.classList.add('addressBook')
+  el.querySelector('header span').textContent='联系人'
+  const search=el.querySelector('input')
+  search.placeholder='搜索昵称或手机号'
+  const rows=[...el.querySelectorAll('.contactItem')]
+  rows.forEach((row,i)=>{
+   if(other&&write()){
+    const c=list[i],remove=document.createElement('button')
+    remove.className='eraseContact'
+    remove.textContent='删除'
+    remove.onclick=()=>confirmIt('删除联系人','从当前被看护人的联系人中移除'+c.name+'？',()=>{
+     p.contacts=p.contacts.filter(id=>id!==c.id)
+     if(p.grants)delete p.grants[c.id]
+     save();contacts(true,prev)
+    },caller())
+    row.append(remove)
+    let start,swiped=false
+    row.addEventListener('pointerdown',e=>{start=e.clientX;swiped=false})
+    row.addEventListener('pointerup',e=>{
+     const dx=e.clientX-start
+     if(Math.abs(dx)>30){swiped=true;row.classList.toggle('revealed',dx<0)}
+    })
+    row.addEventListener('click',e=>{if(swiped)e.stopPropagation()},true)
+   }
+   const grip=row.querySelector('.grip')
+   if(!grip)return
+   grip.disabled=false
+   grip.setAttribute('aria-label','调整'+list[i].name+'的呼叫顺序')
+   grip.onkeydown=e=>{
+    const k=e.key==='ArrowUp'?-1:e.key==='ArrowDown'?1:0
+    if(k&&list[i+k]){e.preventDefault();move(i,k)}
+   }
+   grip.onpointerdown=e=>{
+    if(search.value)return
+    grip.setPointerCapture(e.pointerId)
+    row.style.opacity='.65'
+    grip.onpointercancel=()=>row.style.opacity=''
+    grip.onpointerup=end=>{
+     row.style.opacity=''
+     const j=rows.findIndex(r=>r.getBoundingClientRect().bottom>end.clientY)
+     const target=j<0?rows.length-1:j
+     if(target===i)return
+     const ids=list.map(c=>c.id)
+     ids.splice(target,0,...ids.splice(i,1))
+     p.contacts=p.contacts.map(id=>eligibleIds.has(id)?ids.shift():id)
+     save();contacts(false,prev)
+    }
+    const eligibleIds=new Set(list.map(c=>c.id))
+   }
+  })
+  return
+ }
  show('紧急联系人',()=>scope()+flex(btn('已通过',()=>contacts(false,prev),other?'':'primary')+btn('其他状态',()=>contacts(true,prev),other?'primary':'')+(write()?btn('＋ 添加',()=>startContact(prev)):''))+
  box(flex(info('自动呼叫','未接听时按顺序呼叫下一位')+btn(p.auto?'已开启':'已关闭',write()?()=>{p.auto=!p.auto;save();contacts(other,prev)}:null,p.auto?'primary':'')))+
  hint(other?'以下联系人不参与呼叫':'从上到下依次呼叫')+(list.map((c,i)=>box(flex(avatar(c.name)+info(c.name,c.phone+' · '+c.status)+btn('详情',()=>detail(c)))+
@@ -537,6 +597,28 @@ function records(sos=false,prev=caller('呼叫记录')){
  show('呼叫记录',()=>scope()+flex(btn('日常通话',()=>records(),sos?'':'primary')+btn('呼救通话',()=>records(true),sos?'primary':''))+
  (p.logs.filter(x=>!!x.sos===sos).map(x=>box(info(x.text,x.time+' · '+(x.device||current().name)+' · '+p.name))).join('')||box('暂无通话'))+wide('发起通话',calls)+btn('紧急呼叫',emergency,'wide'),prev)
 }
+function homeCall(){
+ if(!allowed('call'))return denied()
+ const p=person()
+ if(!p)return users()
+ const a=art(10,repaint)
+ a.layer.style.background='rgba(17,36,64,.44)'
+ a.layer.classList.add('phoneShade')
+ const panel=a.place('div',0,72.5,100,27.5)
+ panel.className='phoneOptions'
+ panel.innerHTML='<strong>选择通话方式</strong><button aria-label="关闭">×</button>'
+ panel.querySelector('button').onclick=()=>a.leave(repaint)
+ a.layer.onclick=e=>{if(e.target===a.layer)a.leave(repaint)}
+ for(const type of ['视频','语音']){
+  const button=document.createElement('button')
+  button.textContent=type+'通话'
+  const path=type==='视频'?'M2 5h13v14H2z M15 10l7-4v12l-7-4':'M3 3h5l2 5-3 3q2 4 6 6l3-3 5 2v5Q5 21 3 3Z'
+  button.innerHTML+='<svg width="6cqw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="'+path+'"/></svg>'
+  button.onclick=()=>a.leave(()=>startCall(p,type))
+  panel.append(button)
+ }
+ parent.explainPage('选择通话方式')
+}
 function calls(prev=caller('通话聊天')){
  if(!allowed('call'))return denied()
  const p=person();if(!p)return users()
@@ -636,7 +718,7 @@ function mount(n,b){
  return
  }
  if(n===10||n===11){
- link('告警记录',alarms);link('紧急联系人',contacts);link('健康监测',()=>health());link('智能硬件管理',hardware);link('用户管理',users);link('呼叫记录',calls);link('智能提醒',reminders);
+ link('告警记录',alarms);link('紧急联系人',contacts);link('健康监测',()=>health());link('智能硬件管理',hardware);link('用户管理',users);link('呼叫记录',()=>records());link('智能提醒',reminders);
  const picker=chip(b,9,23,68,22,p?.name||'选择被看护人',wardPicker)
  picker.classList.add('wardPicker')
  const name=document.createElement('span')
@@ -652,7 +734,7 @@ function mount(n,b){
   text.textContent='智能硬件管理'
   card.append(text)
  }
- let r=host.querySelectorAll('button[title="呼叫记录"]');if(r.length>1)r[0].onclick=()=>records()
+ link('通话聊天',homeCall)
  link('实时监控',()=>p?go(12):users())
  parent.scenario('触发紧急来电',emergency)
  }
