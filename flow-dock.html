@@ -1,0 +1,47 @@
+<section id="dock" hidden aria-label="操作流程">
+ <div id="flowMenu" hidden>
+  <div class="flowHead"><strong>操作流程</strong><input type="search" placeholder="搜索功能或步骤" aria-label="搜索功能或步骤"><button id="flowClose" aria-label="收起目录">×</button></div>
+  <div id="flowList"></div>
+ </div>
+ <div class="flowLine">
+  <button id="flowPick" aria-expanded="false" aria-controls="flowMenu">操作流程 ⌃</button>
+  <b id="flowTitle"></b><small id="flowCount"></small><progress id="flowBar" aria-label="操作流程进度"></progress>
+  <button id="flowPrev">上一步</button><button id="flowNext">下一步</button>
+ </div>
+ <div id="flowSteps"></div>
+ <div id="flowFooter"><div id="flowActions"></div><div id="flowHint" role="status"></div></div>
+</section>
+<style>
+body.guided{--dock:116px}
+.guided iframe{height:calc(100% - var(--dock))}
+.guided aside{max-height:calc(90dvh - var(--dock))}
+#dock{position:fixed;inset:auto 0 0;z-index:1;height:var(--dock);padding:10px 4vw;background:#fffffffa;border-top:1px solid #dbe7f6;box-shadow:0 -5px 28px #1837650a}
+#dock button{border-radius:9px;padding:5px 12px;white-space:nowrap;color:#295074}
+#dock button:disabled{color:#99a8bd;cursor:default}
+.flowLine,.flowHead,#flowSteps{display:flex;align-items:center;gap:10px}
+#dock #flowPick,#dock #flowNext:not(:disabled){background:#2476ef;color:white}
+#flowBar{flex:1;min-width:30px;height:10px;accent-color:#2476ef}
+#flowTitle{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#flowSteps{overflow:auto;scrollbar-width:thin;margin-top:5px}
+#flowSteps button{font-size:13px}
+#flowSteps button[aria-current]{background:#e6f1ff;color:#1261d8;font-weight:bold}
+#flowSteps i{display:inline-grid;place-items:center;border-radius:50%;font-style:normal;width:21px;height:21px;margin-right:6px;background:#edf3fa}
+#flowSteps .past i,#flowSteps [aria-current] i{background:#2476ef;color:white}
+#flowFooter,#flowActions{display:flex;align-items:center;gap:8px;white-space:nowrap}
+#flowFooter{overflow:auto;scrollbar-width:none}
+#flowActions button{order:-1}
+#flowActions:empty{display:none}
+#flowActions .action,#flowActions button{padding:1px 9px;border-radius:7px;background:#edf4ff;color:#1466d7;font-size:12px;margin:0;width:auto}
+#flowActions button[aria-pressed=true]{background:#2476ef;color:white}
+#flowHint{min-width:110px;color:#526d8d;font-size:12px;white-space:nowrap;overflow:auto;scrollbar-width:none}
+#flowMenu{position:absolute;bottom:100%;left:4vw;width:min(760px,92vw);background:white;padding:18px;border-radius:20px 20px 0 0;box-shadow:0 -8px 44px #16376426}
+.flowHead{justify-content:space-between}
+.flowHead input{flex:1;min-width:0;padding:10px;border:1px solid #dae6f6;border-radius:10px;font:inherit}
+#flowList{max-height:50dvh;overflow:auto}
+#flowList h3{font-size:13px;color:#677f9f;margin:12px 0 4px}
+#flowList div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:4px}
+#flowList button{text-align:left;background:#f4f8fe;overflow:hidden;text-overflow:ellipsis}
+#flowList button:hover,#flowList button[aria-current]{color:#146be0;background:#e2efff}
+@media(max-width:1180px),(max-aspect-ratio:128/100){.guided iframe{height:calc(100% - 46px - var(--dock))}}
+@media(max-width:620px){#dock{padding:7px 9px}.flowLine{gap:4px;flex-wrap:wrap}#dock button{font-size:12px;padding:5px 7px}#flowTitle{flex:1;font-size:12px}#flowBar{order:6;flex-basis:100%}#flowMenu{padding:10px}#flowSteps{gap:3px;margin:0}}
+</style>

@@ -40,6 +40,7 @@ function art(id,back,height=100){
  return {hit,text,field,place,arrow,layer,leave}
 }
 function addFace(name,done,cancel,profile=false){
+ if(profile)parent.describe(0,'添加面容','点击开始添加，正对镜头拍照，确认后保存用户资料。')
  const screen=art(pad?(profile?'face83':'face35'):'face68',cancel)
  screen.arrow()
  const take=()=>capture(name,false,done,()=>addFace(name,done,cancel,profile))

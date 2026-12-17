@@ -23,23 +23,16 @@ iframe{height:calc(100% - 46px)}#mobile{display:flex;height:46px;justify-content
 #mobile button{color:#1667d2;padding:8px}aside{display:none}aside.open,#catalog.open{display:block;z-index:3;top:50%;left:50%;width:min(90vw,360px);transform:translate(-50%,-50%)}.close{display:block;font-size:20px}
 #veil.on{display:block;position:fixed;inset:0;background:#10284955;z-index:2}}
 #catalog details{margin:0 0 14px;padding:0 9px;font-size:13px}summary{cursor:pointer;color:#1468d4}#catalog li{margin:6px 0}
-#steps{display:grid;gap:3px;margin:12px 0}#steps button{display:flex;align-items:center;text-align:left;padding:7px 10px;border-radius:10px;gap:10px}
-#steps b{border-radius:50%;background:#edf3fc;color:#537397;width:24px;text-align:center;font-size:12px}
-#steps button[aria-current=step]{background:#e7f1ff;color:#105dcc;font-weight:bold}#steps button[aria-current=step] b{background:#1876fa;color:white}
-#steps small{margin-left:auto}#details p{color:#46617e}#notes{scrollbar-width:thin}
+#details p{color:#46617e}#notes{scrollbar-width:thin}
 #details details{border-top:1px solid #dce7f4;padding-top:14px;margin-top:20px}
 #details p{margin:7px 0 17px;line-height:1.85}#details b{color:#23486f}
 #details>strong{color:#1264d3}#details summary{font-weight:600}
-.loginPaths button{display:block;width:100%;padding:12px;margin-top:10px;border-radius:12px;border:1px solid #dce7f4;background:white;text-align:left;color:#24456a}
-.loginPaths button[aria-pressed=true]{border-color:#2877f3;background:#edf5ff;color:#125dca}
-.loginPaths span{display:block;margin-top:6px;font-size:13px}
-.loginPaths small{float:right;color:#516f97}
-#details .loginPaths p{font-size:13px}
 </style>
 <div id="mobile"><button onclick="showSide('catalog')">版本目录</button><b id="badge"></b><button onclick="openReleaseNotes()">页面说明</button></div>
 <iframe title="交互模拟器"></iframe><div id="veil" onclick="dismiss()"></div>
 <aside id="catalog"><h2>版本目录<button class="close" aria-label="关闭目录" onclick="dismiss()">×</button></h2><nav></nav><small id="product"></small><button id="share">复制版本链接</button></aside>
 <aside id="notes"><h2>页面说明<button class="close" aria-label="关闭说明" onclick="dismiss()">×</button></h2><div id="details" aria-live="polite"></div></aside>
+<!--DOCK-->
 <!--SCAN_GUIDE-->
 <script>
 const data=DATA_HERE
@@ -50,8 +43,8 @@ function showSide(id){dismiss();$('#'+id).classList.add('open');$('#veil').class
 function openReleaseNotes(){showSide('notes');$('#notes').classList.add('focus');$('#notes').scrollTop=0;setTimeout(()=>$('#notes').classList.remove('focus'),1800)}
 let guideUrl
 function captureNotes(){
- const notes=$('#details'),nodes=[...notes.childNodes],y=$('#notes').scrollTop
- return ()=>{notes.replaceChildren(...nodes);$('#notes').scrollTop=y}
+ const actions=[...$('#flowActions').childNodes],saved=[activeFlow,position],notes=$('#details'),nodes=[...notes.childNodes],y=$('#notes').scrollTop
+ return ()=>{$('#flowActions').replaceChildren(...actions);[activeFlow,position]=saved;drawFlow();notes.replaceChildren(...nodes);$('#notes').scrollTop=y}
 }
 function loginPaths(status,choices){
  const group=document.createElement('section')
@@ -62,26 +55,28 @@ function loginPaths(status,choices){
  for(const {bound,active,preview,select} of choices){
   const button=document.createElement('button')
   button.setAttribute('aria-pressed',String(active))
-  button.innerHTML='<strong>'+(bound?'已绑定面容':'未绑定面容')+'</strong><small>'+(preview?'临时预览':'切换账号')+'</small><span>'+(bound?'刷脸验证 → 进入首页':'添加引导 → 拍照录入 → 进入首页')+'</span>'
+  button.textContent=bound?'已绑定面容':'未绑定面容'
+  button.title=preview?'临时预览，不修改账号资料':'切换至对应账号'
   button.onclick=()=>{dismiss();select()}
-  group.append(button)
+  $('#flowActions').append(button)
  }
  const help=document.createElement('p')
- help.textContent='点选示例，再点平板上的「下一步」。临时预览不会修改账号资料。'
+ help.textContent='已绑定面容的账号直接刷脸登录。未绑定的账号先添加面容并拍照，录入成功后进入首页。可在底部切换示例，临时预览不会修改账号资料。'
  group.append(help)
- $('#details progress').before(group)
+ $('#details').append(group)
 }
 function scenario(label,run){
  const button=document.createElement('button')
  button.className='action';button.textContent=label
  button.onclick=()=>{dismiss();run()}
- $('#details').append(button)
+ $('#flowActions').append(button)
 }
 async function render(){
  dismiss()
  current=data.versions.find(v=>location.hash==='#v'+v.id)||latest
  document.title=nameOfProduct+' · V'+current.id
  $('#badge').textContent=document.title
+ hideMenu();$('#dock').hidden=current!==latest;document.body.classList.toggle('guided',current===latest)
  $('#product').textContent=nameOfProduct+' · 共 '+data.versions.length+' 个版本'
  $('nav').innerHTML=data.versions.map(v=>'<a aria-current="'+(current===v)+'" href="#v'+v.id+'">'+(v===latest?'<em>最新</em>':'')+'<strong>V'+v.id+'</strong>'+v.title+'<br><time>'+v.date+'</time></a><details '+(current===v?'open':'')+'><summary>更新说明</summary><ul>'+v[data.product].map(t=>'<li>'+t+'</li>').join('')+'</ul></details>').join('')
  describe(0,current.title,'选择页面中的功能继续，底部可查看可点区域。')
@@ -105,10 +100,12 @@ $('nav').onclick=e=>{if(e.target.closest('a'))dismiss()}
 const steps=['扫码下载','安装应用','管理员登录','绑定机器人','添加被监护人','连接无线网络','手机号登录','面容登录或录入']
 const tips=['扫描下载码，进入安装页。','安装完成后打开智慧林 App。','安装前用手机相机扫描平板上的 App 下载码。打开智慧林 App 后，从本页登录管理员账号。','登录后用 App 扫描小林的设备绑定码，核对编号后绑定。','填写姓名和手机号。可提前录入人脸，也可在平板首次登录时录入。','选择无线网络，连接后继续。','使用绑定到这台小林的被监护人手机号登录。','已录入面容的用户刷脸登录，首次使用者按提示拍照录入。']
 // PAGE_GUIDE
+// FLOW_JS
 function describe(step,title,tip){
  const box=$('#details')
 
  box.replaceChildren()
+ $('#flowActions').replaceChildren()
  const heading=document.createElement('strong')
  heading.textContent=title
  const intro=document.createElement('p')
@@ -123,32 +120,12 @@ function describe(step,title,tip){
  $('#notes').scrollTop=0
  if(current!==latest)return
  if(step===3&&data.product==='app')attachScan($('iframe').contentWindow.downloadCode())
- const progress=document.createElement('progress')
- progress.max=8;progress.value=step;progress.style.width='100%'
- if(step){
-  progress.setAttribute('aria-label','首次使用进度')
-  progress.style.cursor='pointer'
-  progress.onclick=e=>{dismiss();$('iframe').contentWindow.visitStep(Math.min(8,1+Math.floor(e.offsetX*8/progress.clientWidth)))}
-  box.append(progress)
+ followFlow(step,title)
+ if(step||title==='扫码绑定小林'){
+  const link=document.createElement('a')
+  link.className='action';link.style.display='block';link.target='_blank';link.href=guideUrl??=URL.createObjectURL(new Blob([data.flow],{type:'image/svg+xml'}));link.textContent='查看登录流程图 ↗'
+  $('#flowActions').append(link)
  }
- const list=document.createElement('div');list.id='steps'
- steps.forEach((label,i)=>{
-  const button=document.createElement('button')
-  button.innerHTML='<b>'+(i+1)+'</b>'+label+'<small>'+(i<2?'App 外':i<5?'App':'平板')+'</small>'
-  if(i+1===step)button.setAttribute('aria-current','step')
-  button.onclick=()=>{dismiss();$('iframe').contentWindow.visitStep(i+1)}
-  list.append(button)
- })
- const link=document.createElement('a')
- link.className='action';link.style.display='block';link.target='_blank';link.href=guideUrl??=URL.createObjectURL(new Blob([data.flow],{type:'image/svg+xml'}));link.textContent='查看登录流程图 ↗'
- const note=document.createElement('small')
- note.textContent='原型使用示例资料，验证码 123456。页面跳转可直接预览，摄像头、短信、通话和音视频服务未接入。'
- const guide=document.createElement('details')
- guide.open=step>0||title==='扫码绑定小林'
- const caption=document.createElement('summary')
- caption.textContent='首次使用流程 · 8 步'
- guide.append(caption,list,link,note)
- box.append(guide)
 }
 $('#share').onclick=async function(){
  const url=location.href.split('#')[0]+'#v'+current.id

@@ -50,7 +50,7 @@ function codes(fresh=false){
  networkStep({id:p.dev,pid:p.id,preview:!ready,number:code({id})},()=>codes(fresh))
  })+
  hint(ready?'已绑定被监护人。':'请在手机端完成绑定。'))
- parent.describe(0,'扫码绑定小林','先用手机扫描下载码，再在 App 中扫描设备码。可从下方任一步骤开始查看。')
+ parent.describe(0,'扫码绑定小林','先用手机扫描下载码，再在 App 中扫描设备码。可在底部操作流程中选择配网或登录。')
  setupPage='qr'
 }
 window.downloadCode=()=>qr('app')
@@ -177,7 +177,7 @@ function tabletLogin(session){
 function faceStep(p,session,simulation=null){
  setupPage=8
  const known=simulation??p.face
- parent.describe(8,known?'面容登录':'首次添加面容',(simulation===null?'':'临时预览，不修改账号资料。')+(known?'该账号已绑定面容，无需再次录入。正对镜头，点击「刷脸登录」，验证通过后进入首页。':'该账号尚未绑定面容。点击「开始添加」，正对镜头拍照，录入成功后点击「立即体验」进入首页。下次使用该账号时直接刷脸登录。')+'|查看另一条路径|返回第 7 步，在页面说明中选择另一种示例。')
+ parent.describe(8,known?'面容登录':'首次添加面容',(simulation===null?'':'临时预览，不修改账号资料。')+(known?'该账号已绑定面容，无需再次录入。正对镜头，点击「刷脸登录」，验证通过后进入首页。':'该账号尚未绑定面容。点击「开始添加」，正对镜头拍照，录入成功后点击「立即体验」进入首页。下次使用该账号时直接刷脸登录。')+'|查看另一条路径|返回第 7 步，在底部选择另一种示例。')
  const back=()=>tabletLogin(session)
  const done=()=>{ if(p.dev!==session?.id||!session.online)return startSetup()
  if(simulation!==null)return finishSetup()

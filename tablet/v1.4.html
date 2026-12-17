@@ -60,7 +60,7 @@ function voiceBack(){
  if(target)voices(target);else closePanel()
 }
 function voices(mode,index){
- parent.explainPage('音色管理')
+ parent.explainPage(({custom:'自定义音色',manage:'管理',rename:'重命名',remove:'删除音色',upload:'上传音乐',consent:'录制声音',record:'录制声音',review:'录制声音'})[mode]||'音色管理')
  clearVoice();voiceMode=mode;panel.className='music'+(['rename','remove','upload'].includes(mode)?' dialog':'');panel.hidden=false
  panel.innerHTML='<article></article>'
  const a=panel.firstChild

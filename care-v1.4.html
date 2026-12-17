@@ -498,7 +498,8 @@ function tabletReminders(){
  const today=()=>new Date().toLocaleDateString('sv-SE')
  const done=t=>t.confirmed===today()
  function draw(){
-  parent.explainPage('智能提醒')
+  if(filter)parent.describe(0,filter===1?'已确认':'待确认','按今日确认状态查看提醒事项。')
+  else parent.explainPage('智能提醒')
   header.replaceChildren()
   const el=(parent,tag,label,style='')=>{
    const item=document.createElement(tag);item.className=style;item.textContent=label;parent.append(item);return item
@@ -604,6 +605,7 @@ function records(sos=false,prev=caller('呼叫记录')){
  let p=person();if(!p)return users()
  show('呼叫记录',()=>scope()+flex(btn('日常通话',()=>records(),sos?'':'primary')+btn('呼救通话',()=>records(true),sos?'primary':''))+
  (p.logs.filter(x=>!!x.sos===sos).map(x=>box(info(x.text,x.time+' · '+(x.device||current().name)+' · '+p.name))).join('')||box('暂无通话'))+wide('发起通话',calls)+btn('紧急呼叫',emergency,'wide'),prev)
+ if(sos)parent.explainPage('呼救通话')
 }
 function homeCall(){
  if(!allowed('call'))return denied()
@@ -821,6 +823,23 @@ function sync(){
  if(document.querySelector('#care header span')?.textContent===(pad?'设备管理':'智能硬件管理')&&person())return hardware()
  if(document.querySelector('#care header span')?.textContent==='健康监测'&&person())return health(person(),selectedDevice)
  if(!call&&(!pad||page<208||page>226)){close();go(page,pad?true:1)}
+}
+window.previewHardware=()=>hardware()
+window.previewHardwareForm=type=>{
+ if(person()&&allowed('hardware')&&Object.hasOwn(kinds,type)){
+  close()
+  hardwareForm(type,person(),()=>addHardware(),hardware)
+ }
+}
+window.previewBoard=(n,first)=>{
+ if(pad){
+  if(n===104){film=-1;role=-1;filter=0;photo=false}
+  if(n>=106&&n<=110&&film<0)film=0
+  if(n>=107&&n<=110&&role<0)role=0
+  if(n>=108&&n<=110)photo=true
+  if(n===208)return tongue()
+  first?home(n):go(n)
+ }else go(n,first?2:0)
 }
 return {careSwitch,quietHours,tabletReminders,startSetup,diagram,scopeId:()=>person()?.id||0,mount,close,back:()=>{if(route){route();return true}return false},tongueScreen,users,health,devices}
 })()

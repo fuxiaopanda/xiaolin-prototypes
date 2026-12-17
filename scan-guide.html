@@ -51,6 +51,7 @@ function scanIllustration(code,step){
  return scene
 }
 function scanGuide(code,step){
+ followFlow(step,steps[step-1])
  const dialog=document.getElementById('scanDialog')
  const stage=document.getElementById('scanStage')
  document.getElementById('scanTitle').textContent=step===2?'下载与安装 · App 外':'扫码下载 · App 外'

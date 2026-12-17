@@ -13,7 +13,7 @@ for(const product of ['app','tablet']){
  }
  const out=path.join('dist',product)
  fs.mkdirSync(out,{recursive:true})
- const shell=read('shell.html').replace('<!--SCAN_GUIDE-->',()=>read('scan-guide.html')).replace('// PAGE_GUIDE',()=>read('page-guide.js')).replace('<div id="mobile">',()=>switchBar(product)+'<div id="mobile">')
+ const shell=read('shell.html').replace('<!--DOCK-->',()=>read('flow-dock.html')).replace('// FLOW_JS',()=>read('flow.js')).replace('<!--SCAN_GUIDE-->',()=>read('scan-guide.html')).replace('// PAGE_GUIDE',()=>read('page-guide.js')).replace('<div id="mobile">',()=>switchBar(product)+'<div id="mobile">')
  const serialize=value=>JSON.stringify(value).replaceAll('<','\\u003c')
  fs.writeFileSync(path.join(out,'index.html'),shell.replace('DATA_HERE',()=>serialize(data)))
  if(process.argv.includes('--pages')){
