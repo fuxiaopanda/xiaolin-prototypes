@@ -294,6 +294,7 @@ function contacts(other=false,prev=repaint){
   el.querySelector('header span').textContent='联系人'
   const search=el.querySelector('input')
   search.placeholder='搜索昵称或手机号'
+  if(other)parent.describe(0,'紧急联系人 · 其他状态','查看审核中或未通过的联系人，左滑可移除。只有已通过的联系人参与呼叫。')
   const rows=[...el.querySelectorAll('.contactItem')]
   rows.forEach((row,i)=>{
    if(other&&write()){
@@ -412,7 +413,7 @@ function instrument(p,s){
 }
 const online=(p,s)=>instrument(p,s).robot===p.dev&&!!p.dev
 const measures=s=>kinds[s.split(' ')[0]]||[]
-function hardware(){
+function hardware(prev=caller('设备管理')){
  if(!pad)return hardwareList(caller())
  if(!allowed('hardware'))return denied()
  const p=person();if(!p)return users()
@@ -422,7 +423,7 @@ function hardware(){
  (!ok?line(pad?wide('连接设备',()=>connect(s)):hint('请在 '+short(current())+' 上登录 '+short(p)+'，进入设备管理完成连接。')):'')+
  (allowed('hardware')?line(flex(info(h.rows.length+' 条记录')+btn('解绑',()=>confirmIt('解绑设备','将断开 '+esc(s)+'，历史数据保留在 '+short(p)+' 名下。',()=>{h.robot=null;p.hw=p.hw.filter(v=>v!==s);save();hardware()},hardware),'danger'))):''))
  }).join('')||box(info('尚未添加智能硬件',allowed('hardware')?'添加后可在这里查看连接状态和测量记录。':'请联系设备管理员添加。')))+
- (allowed('hardware')?wide('＋ 添加智能硬件',addHardware):'')+(allowed('health')?btn('健康监测',()=>health(),'wide'):''))
+ (allowed('hardware')?wide('＋ 添加智能硬件',addHardware):'')+(allowed('health')?btn('健康监测',()=>health(),'wide'):''),prev)
 }
 function addHardware(target=person(),prev=hardware){
  if(!allowed('hardware'))return denied()
@@ -458,7 +459,7 @@ function health(p=person(),selected,prev=caller('健康监测')){
  const s=all.includes(selected)?selected:all[0]
  selectedDevice=s
  if(!s)return show('健康监测',()=>scope()+box(info('还没有测量数据','添加并连接设备后，第一次测量就会显示在这里。'))+wide(pad?'设备管理':'智能硬件管理',hardware),prev)
- if(!measures(s).length)return show('设备详情',()=>scope()+box(info(s,online(p,s)?'已连接':'已绑定 · 待连接'))+wide(pad?'设备管理':'智能硬件管理',hardware),prev)
+ if(!measures(s).length)return show('健康监测',()=>scope()+box(info(s,online(p,s)?'已连接':'已绑定 · 待连接'))+wide(pad?'设备管理':'智能硬件管理',hardware),prev)
  const h=instrument(p,s),bound=p.hw.includes(s),ok=bound&&online(p,s),rows=h.rows,last=rows[0]
  function sample(){
  const i=rows.length%5
@@ -723,7 +724,9 @@ function mount(n,b){
  const login=chip(b,10,760,180,36,'切换被看护人登录',loginHere)
  login.style.cssText+=';font-size:4.4cqw;color:var(--accent);background:#edf4ff;border-radius:3cqw'
  }
- if(n===138){link('更多记录',()=>show('本人记录',()=>wide('紧急呼救记录',()=>records(true))+btn('日常通话',()=>records(),'wide')+btn('健康监测',()=>health(),'wide')))}
+ if(n===138)link('更多记录',()=>show('本人记录',()=>
+  wide('紧急呼救记录',()=>records(true))+btn('日常通话',()=>records(),'wide')+
+  btn('健康监测',()=>health(person(),undefined,caller()),'wide')))
  if(n===89)link('确定保存',()=>{if(p){p.oxygen=94;p.limits={...p.limits,7:'94-100'};save()}stack.pop();back();say(label+' · 保存成功')})
  return
  }
@@ -824,20 +827,12 @@ function sync(){
  if(document.querySelector('#care header span')?.textContent==='健康监测'&&person())return health(person(),selectedDevice)
  if(!call&&(!pad||page<208||page>226)){close();go(page,pad?true:1)}
 }
-window.previewHardware=()=>hardware()
-window.previewHardwareForm=type=>{
- if(person()&&allowed('hardware')&&Object.hasOwn(kinds,type)){
-  close()
-  hardwareForm(type,person(),()=>addHardware(),hardware)
- }
-}
 window.previewBoard=(n,first)=>{
  if(pad){
   if(n===104){film=-1;role=-1;filter=0;photo=false}
   if(n>=106&&n<=110&&film<0)film=0
   if(n>=107&&n<=110&&role<0)role=0
   if(n>=108&&n<=110)photo=true
-  if(n===208)return tongue()
   first?home(n):go(n)
  }else go(n,first?2:0)
 }

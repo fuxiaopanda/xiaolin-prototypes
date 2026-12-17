@@ -85,7 +85,7 @@ function addFamily(p,prev,listBack){
   })
  }
  function voice(record){
-  parent.describe(0,'自定义音色克隆','原型使用示例音频展示导入、录制和保存流程，不采集声音，也不生成真实音色。')
+  parent.describe(0,record?'录制音频':'自定义音色克隆','原型使用示例音频展示导入、录制和保存流程，不采集声音，也不生成真实音色。')
   page(record?33:32,settings)
   a.hit(record?'导入音频':'录制音频',record?7:50,19,42,6,()=>voice(!record))
   let ready=false,agreed=false

@@ -122,7 +122,7 @@ function monitor(p,selected,prev=repaint,k=0,day=0,expanded=false){
  const date=new Date(now.getFullYear(),now.getMonth(),now.getDate()+day)
  const dayRows=rows.filter(r=>r.time.startsWith('今天')?day===0:new Date(r.time).toDateString()===date.toDateString())
  close()
- parent.describe(0,'健康监测 · '+metrics[k][0],'按日期查看'+metrics[k][0]+'数据。点击右侧设备名称切换数据来源，点击测量记录查看明细。')
+ parent.describe(0,expanded?metrics[k][0]+'记录':'健康监测 · '+metrics[k][0],'按日期查看'+metrics[k][0]+'数据。点击右侧设备名称切换数据来源，点击测量记录查看明细。')
  const sourceSample=isDesignSample(p,s,rows)&&day===0
  const board=expanded&&sourceSample?({0:42,3:51})[k]:[41,44,45,50,53,54][k]
  const a=art(board||41,expanded?()=>refresh():prev)

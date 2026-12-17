@@ -5,9 +5,9 @@ let group=data.loginName+'端首次使用',activeFlow,position=0,travel=false
 function flow(name,path,hint=''){
  const nodes=path.split('>').map(part=>{
   const [key,control]=part.split('=')
-  return {key,label:pages[key]||key,control}
+  return {key,label:control==='pickHardware'?'添加'+key:pages[key]||key,control}
  })
- flows.push({group,name,nodes,hint})
+ flows.push({group,name,nodes,hint:group==='独立画板示例'?'仅供查看设计示例，实际记录以当前用户的数据为准。':hint})
 }
 const onboarding={group,name:data.loginName+'端首次使用与登录',nodes:data.loginSteps}
 flows.push(onboarding)
@@ -22,6 +22,7 @@ function phoneBranch(known){
  drawFlow(known?'验证码登录后直接进入首页，无需刷脸。':'登录后可跳过面容录入，直接进入首页。')
 }
 if(tabletFlow)flows.push(faceLogin)
+const hardwarePath='138>本人记录=更多记录>健康监测>设备管理'
 const homeKey=tabletFlow?'73':'10'
 function branch(prefix,items){
  for(const [name,path,hint] of items)flow(name,prefix+'>'+path,hint)
@@ -35,7 +36,7 @@ if(!tabletFlow){
  ['扫码添加设备','切换用户=.wardPicker>管理设备>扫码绑定设备=＋ 添加设备'],
  ['实时监控','12','查看实时画面，使用画面内的监控控件。'],
  ['告警记录与详情','告警记录>告警详情=查看详情','打开一条告警后可查看健康数据或联系家人。'],
- ['摔倒监测','15>17>12'],['体征异常','15>18>42'],
+
  ['智能硬件管理','智能硬件管理>设备详情=.hwName','查看连接状态、同步数据或解绑设备。'],
  ['添加智能硬件','智能硬件管理>添加智能硬件','App 完成绑定后，前往平板设备管理连接。'],
  ['用户管理','11>用户管理','编辑资料、设为默认用户或移除用户。'],
@@ -72,8 +73,6 @@ if(!tabletFlow){
  ['语音唤醒与指令','61>语音指令=语音唤醒'],['设置','52'],['无线网络','52>29'],['界面语言','52>49'],['版本与更新','52>版本与更新'],
  ...['音量','跌倒检测','人脸追踪','AI水印'].map(x=>[x,'52>'+x,'在平板设置内调整'+x+'。']),
  ['紧急呼叫 SOS','紧急呼叫=SOS','确认后按顺序模拟呼叫紧急联系人。'],
- ['设备管理','设备管理','查看已绑定硬件，连接、同步或解绑设备。'],
- ['添加并连接硬件','设备管理>添加智能硬件=＋ 添加智能硬件']
  ])
  group='智能陪护'
  branch('73>63',[
@@ -89,19 +88,19 @@ if(!tabletFlow){
  ])
  group='知识与记录'
  branch('73',[
- ['可信知识','136>137'],['记录查询','138>本人记录=更多记录'],['紧急呼救记录','138>本人记录=更多记录>呼叫记录=紧急呼救记录'],
- ['姿态异常','138>139>140'],['摔倒监测','138>139>141'],['健康监测','138>本人记录=更多记录>健康监测'],
+ ['可信知识','136>137'],['记录查询','138>本人记录=更多记录'],['紧急呼救记录','138>本人记录=更多记录>呼救通话=紧急呼救记录'],
+ ['健康监测','138>本人记录=更多记录>健康监测'],
  ['呼叫记录','74>呼叫记录>呼救通话']
  ])
  group='生活服务'
  branch('73',[
  ['阿尔法音乐','142'],['戏曲','144'],['新闻助手','145'],['任务大厅','74>152>153>体验调研=填写问卷'],['任务记录','74>152>155'],
- ['做饭教程','74>161>163'],['老年化游戏','74>164'],['生活小妙招','74>112>166'],['拍照','61>113>117'],['照片','74>167']
+ ['做饭教程','74>161>163'],['老年化游戏','74>164'],['生活小妙招','74>112>166'],['拍照','61>语音指令=语音唤醒>113>117'],['照片','74>167']
  ])
  group='健康服务'
- branch('73>273',[
+ branch('73>74>273',[
  ['互联网医院','互联网医院>208'],['舌诊','208>209>210>214','按提示完成三次采集，查看报告。'],
- ['舌诊历史','208>舌诊历史=查看历史'],['舌形与舌质对照','208>214>215>216'],['常见表现','208>214>217>218>219>220>221'],['健康关注与调理建议','208>214>223>226']
+ ['舌诊历史','208>舌诊历史=查看历史'],['舌形与舌质对照','208>209>210>214>215>216'],['常见表现','208>209>210>214>217>218>219>220>221'],['健康关注与调理建议','208>209>210>214>223>226']
  ])
 }
 group='主动关怀'
@@ -121,8 +120,10 @@ if(tabletFlow){
  ])
  group='硬件与健康'
  branch('73',[
- ['解绑设备','设备管理>解绑设备=解绑'],['连接已绑定设备','设备管理','在待连接的硬件卡片中点击连接设备。'],
- ['健康数据与同步','设备管理>健康监测'],['舌诊报告','273>208>214']
+ ['设备管理',hardwarePath,'查看已绑定硬件，连接、同步或解绑设备。'],
+ ['添加并连接硬件',hardwarePath+'>添加智能硬件=＋ 添加智能硬件'],
+ ['解绑设备',hardwarePath+'>解绑设备=解绑'],['连接已绑定设备',hardwarePath,'在待连接的硬件卡片中点击连接设备。'],
+ ['健康数据与同步','138>本人记录=更多记录>健康监测'],['舌诊报告','74>273>208>209>210>214']
  ])
 }else{
  group='用户与设备操作'
@@ -141,7 +142,7 @@ if(tabletFlow){
 }
 group='硬件绑定'
 for(const type of ['智能手表','血压计','血氧仪','体温计','血糖仪','毫米波雷达','跌倒摄像头','蓝牙耳机']){
- flow('添加'+type,(tabletFlow?'73>设备管理>添加智能硬件=＋ 添加智能硬件':'10>智能硬件管理>添加智能硬件')+'>'+type+'=pickHardware',tabletFlow?'核对编号，点击添加并连接。':'核对编号，完成绑定后在平板上连接。')
+ flow('添加'+type,(tabletFlow?'73>'+hardwarePath+'>添加智能硬件=＋ 添加智能硬件':'10>智能硬件管理>添加智能硬件')+'>'+type+'=pickHardware',tabletFlow?'核对编号，点击添加并连接。':'核对编号，完成绑定后在平板上连接。')
 }
 if(tabletFlow){
  group='提醒与通话'
@@ -156,7 +157,7 @@ if(tabletFlow){
  ['重命名音色','音色管理=更换音色>自定义音色>管理>重命名'],
  ['删除音色','音色管理=更换音色>自定义音色>管理>删除音色=删除','确认删除前可以取消。']
  ])
- flow('照片预览与优化','73>61>113>117>100')
+ flow('照片预览与优化','73>61>语音指令=语音唤醒>113>117>100')
  flow('视频播放','73>63>104>106>107>108>110')
 }else{
  group='监控与提醒'
@@ -164,6 +165,15 @@ if(tabletFlow){
  flow('监控截图','10>12','调整画面后点击截图。')
  flow('提醒开关','10>11>智能提醒','点击已有提醒右侧的开关启用或停用。')
  flow('导入或录制音频','10>紧急联系人>添加紧急联系人=＋ 添加>添加紧急联系人 · 人设=下一步>自定义音色克隆=前往创建>录制音频')
+}
+// Standalone reference boards have no live entry on the current dashboard.
+group='独立画板示例'
+if(tabletFlow){
+ flow('姿态异常示例','139>140')
+ flow('摔倒呼救示例','139>141')
+}else{
+ flow('摔倒监测示例','15>17>12')
+ flow('体征异常示例','15>18>42')
 }
 group='页面浏览'
 flow(tabletFlow?'平板首页':'首页',homeKey)
@@ -186,7 +196,8 @@ function drawFlow(message){
  nodes.forEach(({label,step},i)=>{
   const button=document.createElement('button')
   button.innerHTML='<i>'+(i+1)+'</i>'
-  button.append(label)
+  button.append(label==='本人记录'?'更多记录':label)
+  if(activeFlow.contextOnly)button.disabled=true
   if(i===position)button.setAttribute('aria-current','step')
   if(i<position)button.className='past'
   button.onclick=()=>navigateFlow(activeFlow,i)
@@ -204,6 +215,7 @@ function followFlow(step,title){
   return
  }
 
+
  const match=n=>n.label===title||title.startsWith(n.label+' · ')
  if(title===pages[homeKey])activeFlow=homeFlow
  const exact=flows.filter(f=>f.nodes.some(n=>n.label===title))
@@ -212,14 +224,27 @@ function followFlow(step,title){
   activeFlow=choices.find(f=>f.name===title)||choices.find(f=>match(f.nodes.at(-1)))||choices[0]
  }
  if(!activeFlow){
-  activeFlow={name:title,nodes:[homeFlow.nodes[0],{label:title,key:title}]}
+  activeFlow={name:title,nodes:[{label:title,key:title}],contextOnly:true}
  }
  position=activeFlow.nodes.findIndex(n=>n.label===title)
  if(position<0)position=activeFlow.nodes.findIndex(match)
  drawFlow()
 }
+// Resolve navigation using the same labels as the live controls. Only timed
+// transitions and prepared media previews can advance without a click.
+const entries=tabletFlow?{
+ 74:'切换首页',273:'切换首页',29:'机器人 Wi-Fi 连接',41:'主动关怀设置',61:'语音唤醒',
+ 86:'体征阈值',87:'心率',88:'血氧',89:'保存',98:'历史记录',100:'照片清晰化',
+ 109:'原视频',110:'角色替换后',113:'小林，帮我拍张照',120:'生成音乐',122:'历史记录',
+ 137:'如何保持血压稳定',141:'摔倒呼救',163:'干锅土豆片',166:'视频',208:'舌诊',
+ 216:'切换对照',218:'换一组 1/5',219:'换一组 2/5',220:'换一组 3/5',221:'换一组 4/5'
+}:{11:'切换功能',77:'消息',84:'语言切换',42:'血氧记录'}
+const timedBoards=new Set(['96','117','121','209','210','214'])
+function parentHardwareNote(type){
+ describe(0,'添加'+type,tabletFlow?'核对设备类型和编号，点击添加并连接。':'核对设备编号完成绑定，再到平板连接硬件。')
+}
 function navigateFlow(flow,index){
- if(!flow?.nodes[index])return
+ if(!flow?.nodes[index]||flow.contextOnly)return
  const win=$('iframe').contentWindow
  hideMenu();dismiss()
  if(typeof win.visitStep!=='function')return
@@ -233,17 +258,24 @@ function navigateFlow(flow,index){
  try{
   activeFlow=flow
   for(let i=start;i<=index;i++){
-   const {key,label,control=label}=flow.nodes[i]
+   const from=flow.nodes[i-1]?.key
+   const {key,label,control=key==='100'&&from==='117'?'照片优化':key==='12'&&from==='17'?'查看监控':entries[key]||label}=flow.nodes[i]
    const doc=win.document
-   if(pages[key]){
+   if(pages[key]&&(!i||tabletFlow&&(timedBoards.has(key)||['106','107','108'].includes(key)))){
     win.previewBoard(Number(key),i===0)
    }else if(control==='pickHardware'){
-    if(!tabletFlow)win.previewHardwareForm(key)
+    if(!tabletFlow){
+     const devices=[...doc.querySelectorAll('.artboard button[aria-label]')]
+     const pick=name=>devices.find(b=>b.getAttribute('aria-label')===name)
+     const tile=pick(key)||pick('智能手表')
+     if(!tile){drawFlow('请先打开添加智能硬件页面。');return}
+     tile.click()
+    }
     const kind=doc.querySelector('#kind')
     if(!kind){drawFlow('请先选择有硬件管理权限的用户。');return}
     kind.value=key
-   }else if(key==='设备管理'&&tabletFlow){
-    win.previewHardware()
+    parentHardwareNote(key)
+    kind.onchange=()=>parentHardwareNote(kind.value)
    }else{
     if(key==='自定义音色克隆'){
      const select=doc.querySelector('select[aria-label="IP音色选择"]')
@@ -258,6 +290,7 @@ function navigateFlow(flow,index){
     if(flow.group==='平板首页与设置'&&['音量','人脸追踪','AI水印','跌倒检测'].includes(key)){
      target.scrollIntoView({block:'center'});target.focus()
     }else target.click()
+    if(['版本与更新','检查更新','音量','人脸追踪','AI水印','跌倒检测'].includes(key))describe(0,label,flow.hint||'检查当前版本，查看是否有可用更新。')
    }
    position=i
   }
