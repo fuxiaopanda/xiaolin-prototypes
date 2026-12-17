@@ -172,6 +172,7 @@ else flow('首页服务','10>11')
 const homeFlow=flows.find(f=>f.name===pages[homeKey])
 function drawFlow(message){
  if(!activeFlow)return
+ $('#flowHint').hidden=tabletFlow&&activeFlow.nodes[0]?.step===0
  const {nodes,name,hint}=activeFlow
  $('#flowTitle').textContent=name
  $('#flowCount').textContent=(position+1)+' / '+nodes.length

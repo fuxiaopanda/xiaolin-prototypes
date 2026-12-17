@@ -115,6 +115,13 @@ body.guided{--dock:116px}
 #flowList button:hover,#flowList button[aria-current]{color:#146be0;background:#e2efff}
 @media(max-width:1180px),(max-aspect-ratio:128/100){.guided iframe{height:calc(100% - 46px - var(--dock))}}
 @media(max-width:620px){#dock{padding:7px 9px}.flowLine{gap:4px;flex-wrap:wrap}#dock button{font-size:12px;padding:5px 7px}#flowTitle{flex:1;font-size:12px}#flowBar{order:6;flex-basis:100%}#flowMenu{padding:10px}#flowSteps{gap:3px;margin:0}}
+body.guided:has(#flowActions .faceChoice){--dock:152px}
+#flowActions:has(.faceChoice){padding-top:6px;gap:10px}
+#flowActions button.faceChoice{display:flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:6px 16px;font-size:16px;font-weight:600;border-radius:12px;border:1px solid #98bff4;background:#f3f8ff;color:#20579d}
+#flowActions button.faceChoice::before{content:"";width:18px;height:18px;border:1px solid #82a9d9;border-radius:50%;font:700 14px/18px sans-serif}
+#flowActions button.faceChoice[aria-pressed=true]{background:#1769e0;border-color:#1769e0;color:white}
+#flowActions button.faceChoice[aria-pressed=true]::before{content:"✓";background:white;border-color:white;color:#1769e0}
+@media(max-width:420px){#flowActions button.faceChoice{padding:6px 8px;font-size:14px;gap:5px}}
 </style>
 
 <style>
@@ -217,6 +224,7 @@ function loginPaths(status,choices){
  group.append(label)
  for(const {bound,active,preview,select} of choices){
   const button=document.createElement('button')
+  button.className='faceChoice'
   button.setAttribute('aria-pressed',String(active))
   button.textContent=bound?'已录入面容':'未录入面容'
   button.title=preview?'临时预览，不修改账号资料':'切换至对应账号'
@@ -511,6 +519,7 @@ else flow('首页服务','10>11')
 const homeFlow=flows.find(f=>f.name===pages[homeKey])
 function drawFlow(message){
  if(!activeFlow)return
+ $('#flowHint').hidden=tabletFlow&&activeFlow.nodes[0]?.step===0
  const {nodes,name,hint}=activeFlow
  $('#flowTitle').textContent=name
  $('#flowCount').textContent=(position+1)+' / '+nodes.length
@@ -689,7 +698,7 @@ function describe(step,title,tip){
  if(current!==latest)return
  if(step===3&&data.product==='app')attachScan($('iframe').contentWindow.downloadCode())
  followFlow(step,title)
- if(step||title==='扫码绑定小林'){
+ if(data.product==='app'&&step){
   const link=document.createElement('a')
   link.className='action';link.style.display='block';link.target='_blank';link.href=guideUrl??=URL.createObjectURL(new Blob([data.flow],{type:'image/svg+xml'}));link.textContent=data.loginName+'端流程图 ↗'
   $('#flowActions').append(link)
